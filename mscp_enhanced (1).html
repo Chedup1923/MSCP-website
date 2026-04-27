@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MSCP — Mindful Skills & Competency Passport</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  --bg: #070b14;
+  --bg2: #0d1525;
+  --bg3: #111827;
+  --surface: rgba(255,255,255,0.04);
+  --surface2: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0f4ff;
+  --muted: #8892a4;
+  --accent: #00d4aa;
+  --accent2: #0ea5e9;
+  --accent3: #8b5cf6;
+  --accent4: #f59e0b;
+  --danger: #f43f5e;
+  --success: #10b981;
+  --warn: #f59e0b;
+  --glass: rgba(13,21,37,0.7);
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --glow: 0 0 40px rgba(0,212,170,0.15);
+  --font: 'Outfit', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"] {
+  --bg: #f0f4f8;
+  --bg2: #e8eef5;
+  --bg3: #dce6f0;
+  --surface: rgba(255,255,255,0.7);
+  --surface2: rgba(255,255,255,0.9);
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.14);
+  --text: #0f172a;
+  --muted: #64748b;
+  --glass: rgba(240,244,248,0.7);
+  --shadow: 0 8px 32px rgba(0,0,0,0.1);
+  --glow: 0 0 40px rgba(0,212,170,0.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);overflow-x:hidden;min-height:100vh;transition:background var(--transition),color var(--transition)}
+::selection{background:rgba(0,212,170,0.3)}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:99px}
+
+/* PAGES */
+.page{display:none;min-height:100vh;opacity:0;transform:translateY(10px);transition:opacity 0.4s ease,transform 0.4s ease}
+.page.active{display:block;opacity:1;transform:translateY(0)}
+
+/* CANVAS */
+#hero-canvas,#login-canvas,#dash-canvas{position:absolute;inset:0;pointer-events:none;z-index:0}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(20px);background:var(--glass);border-bottom:1px solid var(--border);transition:all var(--transition)}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:700;cursor:pointer}
+.nav-logo .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.nav-links{display:flex;gap:1.5rem;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;font-weight:500;cursor:pointer;transition:color var(--transition)}
+.nav-links a:hover{color:var(--accent)}
+.nav-cta{display:flex;gap:.75rem;align-items:center}
+.btn{padding:.6rem 1.4rem;border-radius:99px;font-family:var(--font);font-size:.85rem;font-weight:600;cursor:pointer;transition:all var(--transition);border:none;outline:none}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 20px rgba(0,212,170,0.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(0,212,170,0.45)}
+.btn-primary:active{transform:translateY(0)}
+.btn-danger{background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff}
+.btn-sm{padding:.4rem 1rem;font-size:.8rem}
+.theme-toggle{width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all var(--transition)}
+.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+.hamburger{display:none;background:none;border:none;color:var(--text);font-size:1.4rem;cursor:pointer}
+@media(max-width:768px){
+  .nav-links{display:none}.hamburger{display:block}
+  nav{padding:.75rem 1rem}
+  .nav-cta .btn-outline{display:none}
+}
+
+/* HERO */
+#hero{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(0,212,170,0.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(14,165,233,0.08) 0%,transparent 50%),radial-gradient(ellipse at 60% 80%,rgba(139,92,246,0.06) 0%,transparent 50%)}
+.hero-content{position:relative;z-index:1;text-align:center;padding:2rem;max-width:800px}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem 1.2rem;background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.3);border-radius:99px;font-size:.8rem;font-weight:500;color:var(--accent);margin-bottom:2rem;animation:fadeInDown .6s ease}
+.hero-badge span{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(0.8)}}
+@keyframes fadeInDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.8)}to{opacity:1;transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(0,212,170,0.3)}50%{box-shadow:0 0 60px rgba(0,212,170,0.7)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.hero-title{font-size:clamp(2.2rem,6vw,4.5rem);font-weight:800;line-height:1.1;margin-bottom:1.5rem;animation:fadeInUp .7s .2s both}
+.hero-title .gradient-text{background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:1.1rem;color:var(--muted);max-width:580px;margin:0 auto 2.5rem;line-height:1.7;animation:fadeInUp .7s .35s both}
+.hero-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;animation:fadeInUp .7s .5s both}
+.hero-actions .btn{padding:.85rem 2.2rem;font-size:.95rem}
+.hero-stats{display:flex;gap:3rem;justify-content:center;margin-top:4rem;animation:fadeInUp .7s .65s both;flex-wrap:wrap;gap:2rem}
+.hero-stat{text-align:center}
+.hero-stat .num{font-size:2rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-stat .lbl{font-size:.8rem;color:var(--muted);font-weight:500}
+.hero-globe{position:absolute;right:-100px;top:50%;transform:translateY(-50%);width:500px;height:500px;opacity:0.4;pointer-events:none}
+@media(max-width:768px){.hero-globe{display:none}.hero-title{font-size:2rem}}
+
+/* GLASS CARD */
+.glass{background:var(--surface);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.glass:hover{border-color:var(--border2)}
+
+/* SECTION */
+section{padding:6rem 2rem;position:relative}
+.section-title{font-size:clamp(1.6rem,3vw,2.5rem);font-weight:700;margin-bottom:.75rem}
+.section-sub{color:var(--muted);font-size:1rem;margin-bottom:3rem;max-width:560px}
+.container{max-width:1200px;margin:0 auto}
+
+/* FEATURES */
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem}
+.feature-card{padding:2rem;border-radius:var(--radius-lg);background:var(--surface);border:1px solid var(--border);transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+.feature-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(0,212,170,0.05));opacity:0;transition:opacity .3s}
+.feature-card:hover{transform:translateY(-6px);border-color:rgba(0,212,170,0.3);box-shadow:var(--glow)}
+.feature-card:hover::before{opacity:1}
+.feature-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:1.25rem}
+.feature-card h3{font-size:1.05rem;font-weight:600;margin-bottom:.5rem}
+.feature-card p{font-size:.875rem;color:var(--muted);line-height:1.6}
+
+/* AUTH PAGES */
+#login-page,#register-page,#forgot-page{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.auth-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 30% 70%,rgba(0,212,170,0.07),transparent 60%),radial-gradient(ellipse at 70% 30%,rgba(14,165,233,0.07),transparent 50%)}
+.auth-card{position:relative;z-index:1;width:100%;max-width:460px;padding:2.5rem;margin:1rem;background:var(--surface);backdrop-filter:blur(30px);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow)}
+.auth-logo{text-align:center;margin-bottom:2rem}
+.auth-logo .logo-icon{width:56px;height:56px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:.75rem;animation:float 3s ease-in-out infinite}
+.auth-logo h2{font-size:1.5rem;font-weight:700}
+.auth-logo p{font-size:.83rem;color:var(--muted);margin-top:.25rem}
+.form-group{margin-bottom:1.25rem}
+.form-group label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:.45rem;letter-spacing:.04em;text-transform:uppercase}
+.form-control{width:100%;padding:.75rem 1rem;background:var(--bg2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--font);font-size:.9rem;outline:none;transition:all var(--transition)}
+.form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,170,0.12),0 0 20px rgba(0,212,170,0.08)}
+.form-control.error{border-color:var(--danger);animation:shake .4s ease}
+.input-icon{position:relative}
+.input-icon .form-control{padding-left:2.75rem}
+.input-icon .icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:1rem;pointer-events:none}
+.pw-toggle{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;transition:color var(--transition)}
+.pw-toggle:hover{color:var(--accent)}
+.pw-strength{height:4px;background:var(--bg3);border-radius:99px;margin-top:.5rem;overflow:hidden}
+.pw-strength-bar{height:100%;border-radius:99px;width:0;transition:width .4s ease,background .3s}
+.checklist{display:none;flex-direction:column;gap:.35rem;margin-top:.6rem}
+.checklist.show{display:flex}
+.check-row{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--muted);transition:color .2s}
+.check-row.ok{color:var(--success)}
+.check-row .dot{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0;transition:all .2s}
+.check-row.ok .dot{background:var(--success);border-color:var(--success);color:#fff}
+.form-err{font-size:.76rem;color:var(--danger);margin-top:.4rem;display:none}
+.form-err.show{display:block}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.divider{display:flex;align-items:center;gap:.75rem;margin:1.25rem 0;color:var(--muted);font-size:.8rem}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.auth-link{text-align:center;font-size:.83rem;color:var(--muted);margin-top:1rem}
+.auth-link a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600}
+.auth-link a:hover{text-decoration:underline}
+.step-indicator{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-bottom:2rem}
+.step{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;color:var(--muted);transition:all .3s}
+.step.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,170,.1)}
+.step.done{border-color:var(--success);background:var(--success);color:#fff}
+.step-line{flex:1;height:2px;background:var(--border);max-width:60px;transition:background .3s}
+.step-line.done{background:var(--success)}
+
+/* DASHBOARD LAYOUT */
+#dashboard{display:none;min-height:100vh}
+#dashboard.active{display:flex}
+.sidebar{width:260px;min-height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:50;transition:transform var(--transition)}
+.sidebar-header{padding:1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.75rem}
+.sidebar-logo{font-size:.95rem;font-weight:700;line-height:1.2}
+.sidebar-logo span{display:block;font-size:.7rem;color:var(--muted);font-weight:400}
+.sidebar-nav{flex:1;padding:1rem 0;overflow-y:auto}
+.sidebar-section{padding:.5rem 1rem .25rem;font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.nav-item{display:flex;align-items:center;gap:.75rem;padding:.65rem 1.25rem;cursor:pointer;transition:all var(--transition);border-left:3px solid transparent;color:var(--muted);font-size:.875rem;font-weight:500}
+.nav-item:hover{color:var(--text);background:var(--surface)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,212,170,.06)}
+.nav-item .icon{font-size:1.1rem;min-width:20px}
+.nav-item .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:.65rem;padding:.15rem .5rem;border-radius:99px;font-weight:700}
+.sidebar-footer{padding:1rem 1.25rem;border-top:1px solid var(--border)}
+.user-pill{display:flex;align-items:center;gap:.75rem;padding:.6rem;border-radius:10px;background:var(--surface);cursor:pointer}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;color:#fff;flex-shrink:0}
+.user-info .name{font-size:.85rem;font-weight:600}
+.user-info .role{font-size:.7rem;color:var(--muted)}
+.dash-main{flex:1;margin-left:260px;min-height:100vh;background:var(--bg);position:relative;overflow:hidden}
+.dash-topbar{padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--glass);backdrop-filter:blur(20px);position:sticky;top:0;z-index:40}
+.dash-topbar h1{font-size:1.2rem;font-weight:700}
+.topbar-actions{display:flex;align-items:center;gap:.75rem}
+.notif-btn{width:38px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;position:relative;transition:all var(--transition)}
+.notif-btn:hover{border-color:var(--accent)}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--danger);border-radius:50%;border:2px solid var(--bg2)}
+.dash-content{padding:2rem;animation:fadeInUp .4s ease}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .dash-main{margin-left:0}
+  .dash-content{padding:1rem}
+  .dash-topbar{padding:.75rem 1rem}
+  .dash-topbar h1{font-size:1rem}
+}
+
+/* DASHBOARD PANELS */
+.dash-panel{display:none}
+.dash-panel.active{display:block}
+
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.25rem;margin-bottom:2rem}
+.stat-card{padding:1.5rem;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);transition:all .3s;position:relative;overflow:hidden}
+.stat-card::after{content:'';position:absolute;top:-50%;right:-50%;width:100%;height:100%;background:radial-gradient(circle,rgba(0,212,170,0.06),transparent 70%);pointer-events:none}
+.stat-card:hover{transform:translateY(-3px);border-color:rgba(0,212,170,.25)}
+.stat-icon{font-size:1.5rem;margin-bottom:.75rem}
+.stat-num{font-size:2rem;font-weight:800;line-height:1}
+.stat-lbl{font-size:.78rem;color:var(--muted);margin-top:.25rem}
+.stat-change{font-size:.75rem;margin-top:.5rem;font-weight:600}
+.stat-change.up{color:var(--success)}
+.stat-change.down{color:var(--danger)}
+
+/* COMPETENCY CARDS */
+.comp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem}
+.comp-card{padding:1.5rem;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+.comp-card:hover{transform:translateY(-5px);border-color:rgba(0,212,170,.3);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.comp-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1rem}
+.comp-title{font-size:1rem;font-weight:600;margin-bottom:.25rem}
+.comp-org{font-size:.78rem;color:var(--muted)}
+.comp-badge{padding:.25rem .75rem;border-radius:99px;font-size:.7rem;font-weight:700;text-transform:uppercase}
+.badge-verified{background:rgba(16,185,129,0.15);color:var(--success);border:1px solid rgba(16,185,129,.3)}
+.badge-pending{background:rgba(245,158,11,0.15);color:var(--warn);border:1px solid rgba(245,158,11,.3)}
+.badge-expired{background:rgba(244,63,94,0.15);color:var(--danger);border:1px solid rgba(244,63,94,.3)}
+.badge-draft{background:rgba(139,92,246,0.15);color:var(--accent3);border:1px solid rgba(139,92,246,.3)}
+.comp-progress{margin-top:1rem}
+.progress-bar{height:5px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:.4rem}
+.progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .8s cubic-bezier(.4,0,.2,1)}
+.comp-footer{display:flex;align-items:center;justify-content:space-between;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.comp-footer .date{font-size:.75rem;color:var(--muted)}
+
+/* BADGES */
+.badges-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:1rem}
+.badge-item{padding:1.5rem 1rem;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);text-align:center;transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+.badge-item:hover{transform:translateY(-5px) scale(1.02)}
+.badge-item.unlocked{border-color:rgba(0,212,170,.3);animation:glow 3s ease-in-out infinite}
+.badge-item.locked{opacity:.5;filter:grayscale(80%)}
+.badge-emoji{font-size:2.5rem;display:block;margin-bottom:.5rem;transition:transform .3s}
+.badge-item:hover .badge-emoji{transform:scale(1.2) rotate(5deg)}
+.badge-name{font-size:.72rem;font-weight:600;color:var(--muted)}
+.badge-item.unlocked .badge-name{color:var(--text)}
+
+/* TIMELINE */
+.timeline{position:relative;padding-left:2rem}
+.timeline::before{content:'';position:absolute;left:.5rem;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--accent),transparent)}
+.timeline-item{position:relative;padding-bottom:2rem}
+.timeline-dot{position:absolute;left:-1.6rem;top:.25rem;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--bg2);box-shadow:0 0 10px rgba(0,212,170,.5)}
+.timeline-dot.pending{background:var(--warn)}
+.timeline-dot.rejected{background:var(--danger)}
+.timeline-content{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem}
+.timeline-title{font-size:.9rem;font-weight:600;margin-bottom:.25rem}
+.timeline-date{font-size:.75rem;color:var(--muted)}
+.timeline-desc{font-size:.83rem;color:var(--muted);margin-top:.4rem;line-height:1.5}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+th{padding:.75rem 1rem;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:var(--bg2);text-align:left;border-bottom:1px solid var(--border)}
+td{padding:.85rem 1rem;font-size:.875rem;border-bottom:1px solid var(--border);color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface)}
+
+/* UPLOAD ZONE */
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:3rem;text-align:center;cursor:pointer;transition:all .3s;position:relative}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(0,212,170,.04)}
+.upload-icon{font-size:2.5rem;margin-bottom:.75rem}
+.upload-text{font-size:.9rem;color:var(--muted)}
+.upload-text strong{color:var(--accent)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(6px)}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2rem;max-width:560px;width:calc(100% - 2rem);max-height:90vh;overflow-y:auto;transform:scale(.9) translateY(20px);transition:transform .3s ease;box-shadow:var(--shadow)}
+.modal-overlay.open .modal{transform:scale(1) translateY(0)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
+.modal-title{font-size:1.1rem;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;line-height:1}
+
+/* TOAST */
+.toast-container{position:fixed;top:1.5rem;right:1.5rem;z-index:500;display:flex;flex-direction:column;gap:.5rem}
+.toast{padding:.75rem 1.25rem;border-radius:10px;font-size:.85rem;font-weight:500;max-width:340px;box-shadow:var(--shadow);transform:translateX(120%);transition:transform .35s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;gap:.6rem;border:1px solid var(--border)}
+.toast.show{transform:translateX(0)}
+.toast.success{background:#0d2b1f;border-color:rgba(16,185,129,.3);color:var(--success)}
+.toast.error{background:#2b0d14;border-color:rgba(244,63,94,.3);color:var(--danger)}
+.toast.info{background:#0d1f2b;border-color:rgba(14,165,233,.3);color:var(--accent2)}
+.toast.warn{background:#2b220d;border-color:rgba(245,158,11,.3);color:var(--warn)}
+
+/* SKELETON */
+.skeleton{background:linear-gradient(90deg,var(--surface) 25%,var(--surface2) 50%,var(--surface) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:6px}
+
+/* SEARCH BAR */
+.search-bar{display:flex;align-items:center;gap:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.6rem 1rem;transition:all var(--transition)}
+.search-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,170,.1)}
+.search-bar input{background:none;border:none;outline:none;color:var(--text);font-family:var(--font);font-size:.875rem;flex:1}
+.search-bar input::placeholder{color:var(--muted)}
+
+/* PILL FILTERS */
+.filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.filter-pill{padding:.35rem .9rem;border-radius:99px;border:1px solid var(--border);color:var(--muted);font-size:.78rem;font-weight:500;cursor:pointer;transition:all var(--transition)}
+.filter-pill:hover{border-color:var(--accent);color:var(--accent)}
+.filter-pill.active{background:rgba(0,212,170,.12);border-color:var(--accent);color:var(--accent)}
+
+/* CANDIDATE CARDS */
+.candidate-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem}
+.candidate-card{padding:1.5rem;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);transition:all .3s;cursor:pointer}
+.candidate-card:hover{transform:translateY(-4px);border-color:var(--border2)}
+.candidate-top{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
+.candidate-info h3{font-size:.95rem;font-weight:600}
+.candidate-info p{font-size:.78rem;color:var(--muted);margin-top:.15rem}
+.skill-tags{display:flex;flex-wrap:wrap;gap:.4rem}
+.skill-tag{padding:.2rem .6rem;background:var(--bg3);border-radius:99px;font-size:.7rem;color:var(--muted)}
+.match-score{font-size:1.3rem;font-weight:800;color:var(--success);margin-left:auto}
+
+/* VALIDATION QUEUE */
+.queue-item{padding:1.25rem;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);margin-bottom:1rem;display:flex;align-items:center;gap:1rem;transition:all .3s}
+.queue-item:hover{border-color:var(--border2)}
+.queue-item .queue-info{flex:1}
+.queue-item .queue-title{font-size:.9rem;font-weight:600}
+.queue-item .queue-sub{font-size:.78rem;color:var(--muted);margin-top:.2rem}
+.queue-actions{display:flex;gap:.5rem}
+
+/* ADMIN */
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-bottom:2rem}
+.admin-card{padding:1.5rem;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:1rem}
+.admin-card .icon{font-size:1.8rem}
+.admin-card .info h3{font-size:1.4rem;font-weight:800}
+.admin-card .info p{font-size:.78rem;color:var(--muted)}
+
+/* ONBOARDING */
+#onboarding{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+#onboarding.hidden{display:none}
+.onboard-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2.5rem;max-width:500px;width:calc(100% - 2rem);text-align:center}
+.onboard-emoji{font-size:3.5rem;margin-bottom:1rem}
+.onboard-step{font-size:.78rem;color:var(--muted);margin-bottom:1rem}
+.onboard-title{font-size:1.4rem;font-weight:700;margin-bottom:.75rem}
+.onboard-desc{color:var(--muted);line-height:1.6;margin-bottom:2rem;font-size:.9rem}
+.onboard-dots{display:flex;justify-content:center;gap:.5rem;margin-bottom:1.5rem}
+.onboard-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s}
+.onboard-dot.active{background:var(--accent);width:24px;border-radius:99px}
+.onboard-actions{display:flex;gap:1rem;justify-content:center}
+
+/* AI PANEL */
+.ai-panel{background:linear-gradient(135deg,rgba(139,92,246,.1),rgba(14,165,233,.08));border:1px solid rgba(139,92,246,.25);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:2rem}
+.ai-header{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem}
+.ai-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent3),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:16px}
+.ai-title{font-size:.95rem;font-weight:600}
+.ai-sub{font-size:.75rem;color:var(--muted)}
+.ai-recommendations{display:flex;flex-direction:column;gap:.6rem}
+.ai-rec{display:flex;align-items:center;gap:.75rem;padding:.75rem;background:var(--surface);border-radius:10px;border:1px solid var(--border);cursor:pointer;transition:all .3s}
+.ai-rec:hover{border-color:rgba(139,92,246,.4)}
+.ai-rec-icon{font-size:1.2rem}
+.ai-rec-text{flex:1;font-size:.83rem}
+.ai-rec-text strong{display:block;font-weight:600;margin-bottom:.15rem}
+.ai-rec-text span{color:var(--muted);font-size:.76rem}
+.ai-match{font-size:.72rem;font-weight:700;color:var(--accent3)}
+
+/* RESPONSIVE GRID HELPERS */
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem}
+.flex{display:flex}.flex-between{justify-content:space-between}.flex-center{align-items:center}
+.gap-1{gap:.5rem}.gap-2{gap:1rem}.gap-3{gap:1.5rem}
+.mb-1{margin-bottom:.5rem}.mb-2{margin-bottom:1rem}.mb-3{margin-bottom:1.5rem}.mb-4{margin-bottom:2rem}
+.mt-auto{margin-top:auto}
+.text-sm{font-size:.83rem}.text-xs{font-size:.75rem}.text-muted{color:var(--muted)}
+.font-bold{font-weight:700}.font-semibold{font-weight:600}
+.w-full{width:100%}
+.mobile-menu{position:fixed;inset:0;background:var(--bg2);z-index:90;padding:5rem 2rem 2rem;display:none;flex-direction:column;gap:1.5rem}
+.mobile-menu.open{display:flex}
+.mobile-menu a{font-size:1.2rem;font-weight:600;color:var(--text);cursor:pointer;text-decoration:none;padding:.5rem 0;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ONBOARDING -->
+<div id="onboarding" class="hidden">
+  <div class="onboard-card">
+    <div class="onboard-emoji" id="onboardEmoji">🌿</div>
+    <div class="onboard-step" id="onboardStep">Step 1 of 4</div>
+    <h2 class="onboard-title" id="onboardTitle">Welcome to MSCP</h2>
+    <p class="onboard-desc" id="onboardDesc">Your Mindful Skills & Competency Passport — a national-grade platform to manage, verify, and showcase your professional achievements.</p>
+    <div class="onboard-dots">
+      <div class="onboard-dot active" id="d0"></div>
+      <div class="onboard-dot" id="d1"></div>
+      <div class="onboard-dot" id="d2"></div>
+      <div class="onboard-dot" id="d3"></div>
+    </div>
+    <div class="onboard-actions">
+      <button class="btn btn-outline" id="onboardSkip" onclick="closeOnboarding()">Skip</button>
+      <button class="btn btn-primary" id="onboardNext" onclick="nextOnboard()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <a onclick="closeMobileMenu();showPage('landing')">Home</a>
+  <a onclick="closeMobileMenu();showPage('login-page')">Sign In</a>
+  <a onclick="closeMobileMenu();showPage('register-page')">Register</a>
+  <a onclick="closeMobileMenu()">Features</a>
+</div>
+
+<!-- ============ LANDING PAGE ============ -->
+<div id="landing" class="page active">
+  <nav>
+    <div class="nav-logo" onclick="showPage('landing')">
+      <div class="logo-icon">🌿</div>
+      <div>MSCP<br><span style="font-size:.65rem;font-weight:400;color:var(--muted)">Skills Passport</span></div>
+    </div>
+    <div class="nav-links">
+      <a>Features</a>
+      <a>For Employers</a>
+      <a>Validators</a>
+      <a>About</a>
+    </div>
+    <div class="nav-cta">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</button>
+      <button class="btn btn-outline btn-sm" onclick="showPage('login-page')">Sign In</button>
+      <button class="btn btn-primary btn-sm" onclick="showPage('register-page')">Get Started</button>
+      <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+    </div>
+  </nav>
+
+  <section id="hero">
+    <canvas id="hero-canvas"></canvas>
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-badge"><span></span> Mindful Skills & Competency Passport</div>
+      <h1 class="hero-title">Your Digital<br><span class="gradient-text">Competency Identity</span></h1>
+      <p class="hero-sub">A national-grade platform to manage, verify, and showcase your professional skills. Trusted by employers, institutions, and validators across the ecosystem.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="showPage('register-page')">Create Your Passport 🌿</button>
+        <button class="btn btn-outline" onclick="demoLogin()">View Live Demo</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num" data-target="124000">0</div><div class="lbl">Verified Professionals</div></div>
+        <div class="hero-stat"><div class="num" data-target="2800">0</div><div class="lbl">Partner Employers</div></div>
+        <div class="hero-stat"><div class="num" data-target="98">0</div><div class="lbl">% Verification Rate</div></div>
+        <div class="hero-stat"><div class="num" data-target="450">0</div><div class="lbl">Competency Frameworks</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:6rem 2rem">
+    <div class="container">
+      <div style="text-align:center;margin-bottom:3rem">
+        <h2 class="section-title">Everything you need in one <span class="gradient-text">passport</span></h2>
+        <p class="section-sub" style="margin:0 auto">From skill verification to employer discovery — MSCP is the complete professional identity platform.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(0,212,170,.1)">🛡️</div>
+          <h3>Verified Competencies</h3>
+          <p>Upload evidence, get validated by certified validators. Your credentials carry institutional trust.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(14,165,233,.1)">🏅</div>
+          <h3>Digital Badges</h3>
+          <p>Earn NFT-style digital badges for every milestone. Share them on LinkedIn, embed in portfolios.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(139,92,246,.1)">🔍</div>
+          <h3>Employer Discovery</h3>
+          <p>Smart matching with 2,800+ employers. Your verified profile surfaces in relevant searches automatically.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(245,158,11,.1)">📊</div>
+          <h3>Analytics Dashboard</h3>
+          <p>See how employers are viewing your profile, which skills are trending, and where to grow next.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(244,63,94,.1)">🤖</div>
+          <h3>AI Recommendations</h3>
+          <p>Our AI engine surfaces skill gaps and recommends courses, certifications, and opportunities tailored to your goals.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" style="background:rgba(16,185,129,.1)">🌐</div>
+          <h3>Cross-Border Recognition</h3>
+          <p>Competencies recognized by international frameworks. Your passport works globally.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:var(--bg2);padding:6rem 2rem">
+    <div class="container" style="text-align:center">
+      <h2 class="section-title">Ready to build your <span class="gradient-text">Competency Passport?</span></h2>
+      <p style="color:var(--muted);margin-bottom:2rem;font-size:1rem">Join 124,000+ professionals who've taken control of their professional identity.</p>
+      <button class="btn btn-primary" style="padding:1rem 2.5rem;font-size:1rem" onclick="showPage('register-page')">Get Started Free →</button>
+    </div>
+  </section>
+
+  <footer style="padding:2rem;text-align:center;border-top:1px solid var(--border);color:var(--muted);font-size:.8rem">
+    © 2025 Mindful Skills & Competency Passport (MSCP) · Built for the future of professional identity
+  </footer>
+</div>
+
+<!-- ============ REGISTER PAGE ============ -->
+<div id="register-page" class="page">
+  <div class="auth-bg"></div>
+  <canvas id="register-canvas" style="position:absolute;inset:0;pointer-events:none;z-index:0"></canvas>
+  <nav>
+    <div class="nav-logo" onclick="showPage('landing')">
+      <div class="logo-icon">🌿</div>
+      <div>MSCP</div>
+    </div>
+    <div class="nav-cta">
+      <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+      <span style="font-size:.83rem;color:var(--muted)">Already have an account?</span>
+      <button class="btn btn-outline btn-sm" onclick="showPage('login-page')">Sign In</button>
+    </div>
+  </nav>
+  <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:6rem 1rem 2rem">
+    <div class="auth-card" style="max-width:520px">
+      <div class="auth-logo">
+        <div class="logo-icon">🌿</div>
+        <h2>Create your Passport</h2>
+        <p>Join the Mindful Skills & Competency Passport network</p>
+      </div>
+      <div class="step-indicator">
+        <div class="step active" id="step1">1</div>
+        <div class="step-line" id="step1-line"></div>
+        <div class="step" id="step2">2</div>
+      </div>
+      <div id="reg-step0" style="display:none">
+        <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:1.5rem;text-align:center">How would you like to register?</h3>
+        <button class="btn w-full" style="padding:1rem;background:var(--surface);border:1px solid var(--border2);color:var(--text);margin-bottom:1rem;display:flex;align-items:center;justify-content:center;gap:.75rem;font-size:.95rem" onclick="startNDIRegistration()">
+          <span style="font-size:1.5rem">📱</span> Register with NDI App
+        </button>
+        <div class="divider">or</div>
+        <button class="btn btn-primary w-full" style="padding:1rem;display:flex;align-items:center;justify-content:center;gap:.75rem;font-size:.95rem" onclick="startEmailRegistration()">
+          <span style="font-size:1.5rem">✉️</span> Register with Email
+        </button>
+      </div>
+      <div id="reg-step1">
+        <div class="form-group">
+          <label>I am registering as</label>
+          <select class="form-control" id="reg-role">
+            <option value="citizen">👤 Professional / Citizen</option>
+            <option value="employer">🏢 Employer</option>
+            <option value="validator">✅ Validator</option>
+            <option value="auditor">🔍 Auditor</option>
+            <option value="admin">⚙️ Administrator</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>First Name</label>
+            <div class="input-icon">
+              <span class="icon">👤</span>
+              <input class="form-control" id="reg-fname" type="text" placeholder="Tenzin">
+            </div>
+            <div class="form-err" id="reg-fname-err">Required</div>
+          </div>
+          <div class="form-group">
+            <label>Middle Name <span style="color:var(--muted);font-size:.7rem">(optional)</span></label>
+            <input class="form-control" id="reg-mname" type="text" placeholder="Kumar">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input class="form-control" id="reg-lname" type="text" placeholder="Dorji">
+          <div class="form-err" id="reg-lname-err">Required</div>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <div class="input-icon">
+            <span class="icon">✉️</span>
+            <input class="form-control" id="reg-email" type="email" placeholder="your@email.com">
+          </div>
+          <div class="form-err" id="reg-email-err">Enter a valid email address</div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-icon" style="position:relative">
+            <span class="icon">🔒</span>
+            <input class="form-control" id="reg-pw" type="password" placeholder="Create a strong password" oninput="evalRegPw(this.value)">
+            <button class="pw-toggle" onclick="togglePw('reg-pw',this)">👁</button>
+          </div>
+          <div class="pw-strength"><div class="pw-strength-bar" id="reg-pw-bar"></div></div>
+          <div style="font-size:.72rem;margin-top:.3rem" id="reg-pw-label"></div>
+          <div class="checklist show" id="reg-checklist">
+            <div class="check-row" id="rck-len"><div class="dot"></div>8–20 characters</div>
+            <div class="check-row" id="rck-up"><div class="dot"></div>Uppercase letter</div>
+            <div class="check-row" id="rck-lo"><div class="dot"></div>Lowercase letter</div>
+            <div class="check-row" id="rck-num"><div class="dot"></div>Number</div>
+            <div class="check-row" id="rck-sym"><div class="dot"></div>Special character</div>
+          </div>
+          <div class="form-err" id="reg-pw-err">Password too weak</div>
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <div class="input-icon" style="position:relative">
+            <span class="icon">🔒</span>
+            <input class="form-control" id="reg-cpw" type="password" placeholder="Repeat your password">
+            <button class="pw-toggle" onclick="togglePw('reg-cpw',this)">👁</button>
+          </div>
+          <div class="form-err" id="reg-cpw-err">Passwords do not match</div>
+        </div>
+        <button class="btn btn-primary w-full" style="padding:.85rem;font-size:.95rem;margin-top:.5rem" onclick="nextRegStep()">Send Verification Code →</button>
+        <button class="btn btn-outline w-full" style="padding:.85rem;font-size:.95rem;margin-top:.5rem" onclick="backToRegChoice()">← Choose Another Method</button>
+      </div>
+      <div id="reg-step-ndi" style="display:none">
+        <div style="text-align:center;margin-bottom:2rem">
+          <div style="font-size:3rem;margin-bottom:1rem">📱</div>
+          <h3 style="font-size:1.1rem;margin-bottom:.5rem;font-weight:700">NDI App Registration</h3>
+          <p style="font-size:.9rem;color:var(--muted);margin-top:.5rem">Opening NDI App authentication...</p>
+        </div>
+        <div class="form-group">
+          <label>Your Role</label>
+          <select class="form-control" id="reg-ndi-role">
+            <option value="citizen">👤 Professional / Citizen</option>
+            <option value="employer">🏢 Employer</option>
+            <option value="validator">✅ Validator</option>
+            <option value="auditor">🔍 Auditor</option>
+          </select>
+        </div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1rem;margin:1rem 0;text-align:center">
+          <p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem">Please complete authentication in the NDI App</p>
+          <div style="font-size:2rem;animation:spin 2s linear infinite">⏳</div>
+          <p style="font-size:.75rem;color:var(--muted);margin-top:.75rem">Waiting for NDI verification...</p>
+        </div>
+        <button class="btn btn-primary w-full" style="padding:.85rem;font-size:.95rem" onclick="completeNDIRegistration()">✓ Verify & Complete</button>
+        <button class="btn btn-outline w-full" style="padding:.85rem;font-size:.95rem;margin-top:.5rem" onclick="backToRegChoice()">← Go Back</button>
+      </div>
+      <div id="reg-step2" style="display:none">
+        <div style="text-align:center;margin-bottom:1.5rem">
+          <h3 style="font-size:1.1rem;margin-bottom:.5rem">Verify Your Email</h3>
+          <p style="font-size:.85rem;color:var(--muted)">We've sent a verification code to <strong id="verify-email"></strong></p>
+          <p style="font-size:.75rem;color:var(--muted);margin-top:.5rem">Enter the 6-digit code below to complete registration</p>
+        </div>
+        <div class="form-group">
+          <label>Verification Code</label>
+          <input class="form-control" id="reg-code" type="text" placeholder="123456" maxlength="6" style="text-align:center;font-size:1.2rem;letter-spacing:.2rem" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+          <div class="form-err" id="reg-code-err">Invalid verification code</div>
+        </div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+          <button class="btn btn-outline w-full" onclick="prevRegStep()">← Back</button>
+          <button class="btn btn-primary w-full" onclick="doRegister()">Complete Registration 🌿</button>
+        </div>
+        <div style="text-align:center;margin-top:1rem">
+          <button class="btn btn-sm" style="background:none;border:none;color:var(--accent);font-size:.8rem" onclick="resendCode()">Resend Code</button>
+        </div>
+      </div>
+      <div class="auth-link">Already registered? <a onclick="showPage('login-page')">Sign in here</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ LOGIN PAGE ============ -->
+<div id="login-page" class="page">
+  <div class="auth-bg"></div>
+  <canvas id="login-canvas"></canvas>
+  <nav>
+    <div class="nav-logo" onclick="showPage('landing')">
+      <div class="logo-icon">🌿</div>
+      <div>MSCP</div>
+    </div>
+    <div class="nav-cta">
+      <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+    </div>
+  </nav>
+  <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:6rem 1rem 2rem">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">🌿</div>
+        <h2>Welcome back</h2>
+        <p>Sign in to your Competency Passport</p>
+      </div>
+      <div class="form-group">
+        <label>Who are you?</label>
+        <select class="form-control" id="login-role" onchange="updateLoginForm()">
+          <option value="">— Select your role —</option>
+          <option value="citizen">👤 Citizen / Professional</option>
+          <option value="employer">🏢 Employer</option>
+          <option value="validator">✅ Validator</option>
+          <option value="auditor">🔍 Auditor</option>
+          <option value="admin">⚙️ Administrator</option>
+        </select>
+      </div>
+      <div id="traditional-login" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem">
+          <button class="btn w-full" style="padding:.85rem;background:var(--surface);border:1px solid var(--border2);color:var(--text);display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:12px;font-size:.88rem" onclick="showEmailLogin()">
+            <span style="font-size:1.2rem">✉️</span> Email Login
+          </button>
+          <button class="btn w-full" style="padding:.85rem;background:linear-gradient(135deg,rgba(0,212,170,.15),rgba(14,165,233,.1));border:1px solid rgba(0,212,170,.35);color:var(--accent);display:flex;align-items:center;justify-content:center;gap:.5rem;border-radius:12px;font-size:.88rem;font-weight:600" onclick="ndiLogin()">
+            <span style="font-size:1.2rem">📱</span> Bhutan NDI App
+          </button>
+        </div>
+        <div id="email-login-fields" style="display:none">
+          <div class="form-group">
+            <label>Email Address</label>
+            <div class="input-icon">
+              <span class="icon">✉️</span>
+              <input class="form-control" id="login-email" type="email" placeholder="your@email.com">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <div class="input-icon" style="position:relative">
+              <span class="icon">🔒</span>
+              <input class="form-control" id="login-pw" type="password" placeholder="Enter your password">
+              <button class="pw-toggle" onclick="togglePw('login-pw',this)">👁</button>
+            </div>
+          </div>
+          <div class="form-err" id="login-err" style="display:none;margin-bottom:.75rem"></div>
+          <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:1.25rem;font-size:.82rem">
+            <a style="color:var(--accent);cursor:pointer" onclick="showPage('forgot-page')">Forgot password?</a>
+          </div>
+          <button class="btn btn-primary w-full" style="padding:.85rem;font-size:.95rem" onclick="doLogin()" id="loginBtn">Sign In →</button>
+        </div>
+        <div id="ndi-waiting" style="display:none;text-align:center;padding:1.5rem;background:var(--bg3);border-radius:12px;margin-bottom:1rem">
+          <div style="font-size:2rem;margin-bottom:.5rem;animation:float 2s ease-in-out infinite">📱</div>
+          <p style="font-size:.875rem;font-weight:600;margin-bottom:.25rem">Waiting for NDI Verification</p>
+          <p style="font-size:.78rem;color:var(--muted)">Please complete authentication in the Bhutan NDI App...</p>
+          <div style="margin-top:.75rem;font-size:1.2rem;animation:spin 2s linear infinite">⏳</div>
+        </div>
+      </div>
+      <div class="divider">or try a demo</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+        <button class="btn btn-outline btn-sm" onclick="quickLogin('citizen')">👤 Citizen</button>
+        <button class="btn btn-outline btn-sm" onclick="quickLogin('employer')">🏢 Employer</button>
+        <button class="btn btn-outline btn-sm" onclick="quickLogin('validator')">✅ Validator</button>
+        <button class="btn btn-outline btn-sm" onclick="quickLogin('auditor')">🔍 Auditor</button>
+        <button class="btn btn-outline btn-sm" onclick="quickLogin('admin')">⚙️ Admin</button>
+      </div>
+      <div class="auth-link">New here? <a onclick="showPage('register-page')">Create your Passport</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FORGOT PASSWORD ============ -->
+<div id="forgot-page" class="page">
+  <div class="auth-bg"></div>
+  <nav>
+    <div class="nav-logo" onclick="showPage('landing')"><div class="logo-icon">🌿</div><div>MSCP</div></div>
+    <div class="nav-cta"><button class="theme-toggle" onclick="toggleTheme()">🌙</button></div>
+  </nav>
+  <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:6rem 1rem 2rem">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">🔐</div>
+        <h2>Reset Password</h2>
+        <p>We'll guide you through securely resetting your password</p>
+      </div>
+      <div class="step-indicator">
+        <div class="step active" id="fs1">1</div>
+        <div class="step-line" id="fl1"></div>
+        <div class="step" id="fs2">2</div>
+        <div class="step-line" id="fl2"></div>
+        <div class="step" id="fs3">3</div>
+      </div>
+      <div id="forgot-s1">
+        <div class="form-group">
+          <label>Registered Email</label>
+          <div class="input-icon">
+            <span class="icon">✉️</span>
+            <input class="form-control" id="forgot-email" type="email" placeholder="your@email.com">
+          </div>
+          <div class="form-err" id="forgot-email-err">Email not found in our system</div>
+        </div>
+        <button class="btn btn-primary w-full" onclick="forgotStep1()">Send Reset Code</button>
+      </div>
+      <div id="forgot-s2" style="display:none">
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:1.5rem;text-align:center">We've sent a 6-digit code to your email. Enter it below.</p>
+        <div style="display:flex;gap:.5rem;justify-content:center;margin-bottom:1.5rem" id="otp-inputs"></div>
+        <div class="form-err" id="otp-err" style="text-align:center">Invalid OTP. Try again.</div>
+        <button class="btn btn-primary w-full" onclick="forgotStep2()">Verify Code</button>
+        <div class="auth-link"><a onclick="forgotStep1Demo()">Resend code</a></div>
+      </div>
+      <div id="forgot-s3" style="display:none">
+        <div class="form-group">
+          <label>New Password</label>
+          <div class="input-icon" style="position:relative">
+            <span class="icon">🔒</span>
+            <input class="form-control" id="new-pw" type="password" placeholder="New password" oninput="evalRegPw2(this.value)">
+            <button class="pw-toggle" onclick="togglePw('new-pw',this)">👁</button>
+          </div>
+          <div class="pw-strength"><div class="pw-strength-bar" id="new-pw-bar"></div></div>
+          <div class="form-err" id="new-pw-err">Matches previous password or too weak</div>
+        </div>
+        <div class="form-group">
+          <label>Confirm New Password</label>
+          <input class="form-control" id="new-cpw" type="password" placeholder="Confirm new password">
+          <div class="form-err" id="new-cpw-err">Passwords do not match</div>
+        </div>
+        <button class="btn btn-primary w-full" onclick="forgotStep3()">Reset Password</button>
+      </div>
+      <div class="auth-link"><a onclick="showPage('login-page')">← Back to Sign In</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div id="dashboard" class="page">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">🌿</div>
+      <div class="sidebar-logo">MSCP<span>Skills Passport</span></div>
+    </div>
+    <div class="sidebar-nav" id="sidebarNav"></div>
+    <div class="sidebar-footer">
+      <div class="user-pill" id="userPill">
+        <div class="avatar" id="userAvatar">?</div>
+        <div class="user-info">
+          <div class="name" id="userName">Loading...</div>
+          <div class="role" id="userRole">—</div>
+        </div>
+        <span style="margin-left:auto;color:var(--muted);cursor:pointer" onclick="logout()">⏻</span>
+      </div>
+    </div>
+  </div>
+  <div class="dash-main" id="dashMain">
+    <div class="dash-topbar">
+      <div style="display:flex;align-items:center;gap:.75rem">
+        <button style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;display:none" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+        <h1 id="dashTitle">Dashboard</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="theme-toggle" onclick="toggleTheme()" style="width:38px;height:38px;border-radius:10px">🌙</button>
+        <div class="notif-btn" onclick="showToast('3 new notifications','info')"><span>🔔</span><div class="notif-dot"></div></div>
+        <div class="avatar" id="topAvatar" style="cursor:pointer" onclick="showPanel('profile')">?</div>
+      </div>
+    </div>
+    <div class="dash-content" id="dashContent"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle">Details</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  CORE STATE
+// ============================================================
+let currentUser = null;
+let currentRole = null;
+let onboardStep = 0;
+let regStep = 1;
+let verificationCode = '';
+const DEMO_USERS = {
+  citizen:  {email:'citizen@demo.com',  pw:'Demo@1234', role:'citizen',  name:'Tenzin Dorji'},
+  employer: {email:'employer@demo.com', pw:'Demo@1234', role:'employer', name:'Karma Wangchuk'},
+  validator:{email:'validator@demo.com',pw:'Demo@1234', role:'validator',name:'Dr. Pema Lhamo'},
+  admin:    {email:'admin@demo.com',    pw:'Demo@1234', role:'admin',    name:'Admin User'},
+  auditor:  {email:'auditor@demo.com',  pw:'Demo@1234', role:'auditor',  name:'Chimi Wangdi'},
+};
+
+// ============================================================
+//  PAGE ROUTING
+// ============================================================
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>{
+    p.classList.remove('active');
+    p.style.display='none';
+  });
+  const pg=document.getElementById(id);
+  if(!pg)return;
+  pg.style.display=(id==='dashboard')?'flex':'block';
+  requestAnimationFrame(()=>{pg.classList.add('active')});
+  
+  // Reset registration form when showing register page
+  if(id === 'register-page') {
+    resetRegForm();
+  }
+}
+
+function demoLogin(){
+  quickLogin('citizen');
+}
+
+function quickLogin(role){
+  const u=DEMO_USERS[role];
+  currentUser={...u};currentRole=role;
+  sessionStorage.setItem('mscpUser',JSON.stringify(currentUser));
+  loadDashboard(role);
+  showPage('dashboard');
+  showToast('Welcome back, '+u.name.split(' ')[0]+'! 👋','success');
+}
+
+function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pw=document.getElementById('login-pw').value;
+  const errEl=document.getElementById('login-err');
+  errEl.style.display='none';
+  // Check demo users
+  const found=Object.values(DEMO_USERS).find(u=>u.email===email&&u.pw===pw);
+  // Check localStorage users
+  const localUsers=JSON.parse(localStorage.getItem('mscpUsers')||'[]');
+  const localUser=localUsers.find(u=>u.email===email&&u.pw===pw);
+  const user=found||localUser;
+  if(!user){
+    errEl.textContent='Invalid email or password. Try demo accounts below.';
+    errEl.style.display='block';
+    document.getElementById('loginBtn').classList.add('btn-danger');
+    document.getElementById('loginBtn').classList.remove('btn-primary');
+    document.getElementById('login-pw').classList.add('error');
+    setTimeout(()=>{
+      document.getElementById('loginBtn').classList.remove('btn-danger');
+      document.getElementById('loginBtn').classList.add('btn-primary');
+      document.getElementById('login-pw').classList.remove('error');
+    },600);
+    return;
+  }
+  currentUser={...user};currentRole=user.role||'citizen';
+  sessionStorage.setItem('mscpUser',JSON.stringify(currentUser));
+  loadDashboard(currentRole);
+  showPage('dashboard');
+  showToast('Signed in as '+currentUser.name.split(' ')[0]+'! 🌿','success');
+}
+
+function updateLoginForm(){
+  const role=document.getElementById('login-role').value;
+  const trad=document.getElementById('traditional-login');
+  const emailFields=document.getElementById('email-login-fields');
+  const ndiWait=document.getElementById('ndi-waiting');
+  if(role){
+    trad.style.display='block';
+    if(emailFields)emailFields.style.display='none';
+    if(ndiWait)ndiWait.style.display='none';
+  }else{
+    trad.style.display='none';
+  }
+}
+
+function showEmailLogin(){
+  const ef=document.getElementById('email-login-fields');
+  const nw=document.getElementById('ndi-waiting');
+  if(ef)ef.style.display=ef.style.display==='none'?'block':'none';
+  if(nw)nw.style.display='none';
+}
+
+function ndiLogin(){
+  const role=document.getElementById('login-role').value||'citizen';
+  const ef=document.getElementById('email-login-fields');
+  const nw=document.getElementById('ndi-waiting');
+  if(ef)ef.style.display='none';
+  if(nw)nw.style.display='block';
+  showToast('Opening Bhutan NDI App for verification...','info');
+  setTimeout(()=>{
+    const u=DEMO_USERS[role]||DEMO_USERS.citizen;
+    currentUser={...u};currentRole=role;
+    sessionStorage.setItem('mscpUser',JSON.stringify(currentUser));
+    loadDashboard(role);
+    showPage('dashboard');
+    showToast('NDI verification successful! Welcome, '+u.name.split(' ')[0]+' 🌿','success');
+  },2500);
+}
+
+function startNDIRegistration(){
+  document.getElementById('reg-step0').style.display='none';
+  document.getElementById('reg-step-ndi').style.display='block';
+  document.getElementById('reg-step1').style.display='none';
+  document.getElementById('reg-step2').style.display='none';
+}
+
+function startEmailRegistration(){
+  document.getElementById('reg-step0').style.display='none';
+  document.getElementById('reg-step-ndi').style.display='none';
+  document.getElementById('reg-step1').style.display='block';
+  document.getElementById('reg-step2').style.display='none';
+}
+
+function backToRegChoice(){
+  document.getElementById('reg-step0').style.display='block';
+  document.getElementById('reg-step-ndi').style.display='none';
+  document.getElementById('reg-step1').style.display='none';
+  document.getElementById('reg-step2').style.display='none';
+}
+
+function completeNDIRegistration(){
+  const role=document.getElementById('reg-ndi-role').value||'citizen';
+  const ndiName=role==='citizen'?'Tenzin Dorji NDI':role==='employer'?'Karma Corp NDI':'NDI User';
+  const localUsers=JSON.parse(localStorage.getItem('mscpUsers')||'[]');
+  const email='ndi_'+Date.now()+'@ndi.bt';
+  localUsers.push({name:ndiName,email,pw:'NDI_VERIFIED',role,ndi:true});
+  localStorage.setItem('mscpUsers',JSON.stringify(localUsers));
+  currentUser={name:ndiName,email,role};currentRole=role;
+  sessionStorage.setItem('mscpUser',JSON.stringify(currentUser));
+  loadDashboard(role);
+  showPage('dashboard');
+  showToast('NDI Registration complete! Welcome '+ndiName.split(' ')[0]+' 🌿','success');
+}
+
+let regPwStrength=0;
+function doRegister(){
+  if(regStep === 1) {
+    nextRegStep();
+    return;
+  }
+  
+  // Step 2: Verify code
+  const code = document.getElementById('reg-code').value.trim();
+  if(code !== verificationCode) {
+    document.getElementById('reg-code-err').classList.add('show');
+    document.getElementById('reg-code').classList.add('error');
+    return;
+  }
+  
+  // Complete registration
+  const fn=document.getElementById('reg-fname').value.trim();
+  const mn=document.getElementById('reg-mname').value.trim();
+  const ln=document.getElementById('reg-lname').value.trim();
+  const em=document.getElementById('reg-email').value.trim();
+  const pw=document.getElementById('reg-pw').value;
+  const role=document.getElementById('reg-role').value;
+  
+  // Check duplicate
+  const localUsers=JSON.parse(localStorage.getItem('mscpUsers')||'[]');
+  const allUsers=[...Object.values(DEMO_USERS),...localUsers];
+  if(allUsers.find(u=>u.email===em)){
+    showToast('Email already registered','error');
+    resetRegForm();
+    return;
+  }
+  
+  const fullName = mn ? `${fn} ${mn} ${ln}` : `${fn} ${ln}`;
+  localUsers.push({name:fullName,email:em,pw,role});
+  localStorage.setItem('mscpUsers',JSON.stringify(localUsers));
+  showToast('Account created successfully! Please sign in. 🎉','success');
+  resetRegForm();
+  showPage('login-page');
+  document.getElementById('login-email').value=em;
+}
+
+function nextRegStep(){
+  let valid=true;
+  const fn=document.getElementById('reg-fname').value.trim();
+  const mn=document.getElementById('reg-mname').value.trim();
+  const ln=document.getElementById('reg-lname').value.trim();
+  const em=document.getElementById('reg-email').value.trim();
+  const pw=document.getElementById('reg-pw').value;
+  const cpw=document.getElementById('reg-cpw').value;
+  
+  if(!fn){document.getElementById('reg-fname-err').classList.add('show');document.getElementById('reg-fname').classList.add('error');valid=false;}else{document.getElementById('reg-fname-err').classList.remove('show');document.getElementById('reg-fname').classList.remove('error');}
+  if(!ln){document.getElementById('reg-lname-err').classList.add('show');valid=false;}else document.getElementById('reg-lname-err').classList.remove('show');
+  if(!em||!/\S+@\S+\.\S+/.test(em)){document.getElementById('reg-email-err').classList.add('show');document.getElementById('reg-email').classList.add('error');valid=false;}else{document.getElementById('reg-email-err').classList.remove('show');document.getElementById('reg-email').classList.remove('error');}
+  if(regPwStrength<3){document.getElementById('reg-pw-err').classList.add('show');valid=false;}else document.getElementById('reg-pw-err').classList.remove('show');
+  if(pw!==cpw){document.getElementById('reg-cpw-err').classList.add('show');document.getElementById('reg-cpw').classList.add('error');valid=false;}else{document.getElementById('reg-cpw-err').classList.remove('show');document.getElementById('reg-cpw').classList.remove('error');}
+  
+  if(!valid)return;
+  
+  // Check if email already exists
+  const localUsers=JSON.parse(localStorage.getItem('mscpUsers')||'[]');
+  const allUsers=[...Object.values(DEMO_USERS),...localUsers];
+  if(allUsers.find(u=>u.email===em)){
+    document.getElementById('reg-email-err').textContent='Email already registered';
+    document.getElementById('reg-email-err').classList.add('show');
+    return;
+  }
+  
+  // Generate verification code
+  verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+  
+  // Show step 2
+  document.getElementById('reg-step1').style.display='none';
+  document.getElementById('reg-step2').style.display='block';
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step1').classList.add('done');
+  document.getElementById('step1-line').classList.add('done');
+  document.getElementById('step2').classList.add('active');
+  document.getElementById('verify-email').textContent=em;
+  regStep = 2;
+  
+  // Simulate sending email - show code in toast
+  showToast(`Verification code sent to ${em}: ${verificationCode}`, 'info');
+}
+
+function prevRegStep(){
+  document.getElementById('reg-step1').style.display='block';
+  document.getElementById('reg-step2').style.display='none';
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('step1').classList.remove('done');
+  document.getElementById('step1-line').classList.remove('done');
+  document.getElementById('step2').classList.remove('active');
+  regStep = 1;
+  document.getElementById('reg-code-err').classList.remove('show');
+  document.getElementById('reg-code').classList.remove('error');
+  document.getElementById('reg-code').value = '';
+}
+
+function resendCode(){
+  if(regStep !== 2) return;
+  verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const em = document.getElementById('reg-email').value.trim();
+  showToast(`New verification code sent to ${em}: ${verificationCode}`, 'info');
+}
+
+function resetRegForm(){
+  regStep = 1;
+  verificationCode = '';
+  document.getElementById('reg-step0').style.display='block';
+  document.getElementById('reg-step1').style.display='none';
+  document.getElementById('reg-step-ndi').style.display='none';
+  document.getElementById('reg-step2').style.display='none';
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('step1').classList.remove('done');
+  document.getElementById('step1-line').classList.remove('done');
+  document.getElementById('step2').classList.remove('active');
+  // Clear all form fields
+  document.getElementById('reg-fname').value = '';
+  document.getElementById('reg-mname').value = '';
+  document.getElementById('reg-lname').value = '';
+  document.getElementById('reg-email').value = '';
+  document.getElementById('reg-pw').value = '';
+  document.getElementById('reg-cpw').value = '';
+  document.getElementById('reg-code').value = '';
+  // Clear errors
+  document.querySelectorAll('.form-err').forEach(el => el.classList.remove('show'));
+  document.querySelectorAll('.form-control').forEach(el => el.classList.remove('error'));
+}
+
+function evalRegPw(val){
+  const lenOk=val.length>=8&&val.length<=20;
+  const up=/[A-Z]/.test(val),lo=/[a-z]/.test(val),num=/[0-9]/.test(val),sym=/[^A-Za-z0-9]/.test(val);
+  setCheck('rck-len',lenOk);setCheck('rck-up',up);setCheck('rck-lo',lo);setCheck('rck-num',num);setCheck('rck-sym',sym);
+  let score=[lenOk,up,lo,num,sym].filter(Boolean).length;
+  if(val.length>=12)score++;
+  regPwStrength=score;
+  const bar=document.getElementById('reg-pw-bar');
+  const lbl=document.getElementById('reg-pw-label');
+  if(!val){bar.style.width='0';lbl.textContent='';return;}
+  if(score<=2){bar.style.width='25%';bar.style.background='var(--danger)';lbl.style.color='var(--danger)';lbl.textContent='🔴 Weak';}
+  else if(score<=4){bar.style.width='60%';bar.style.background='var(--warn)';lbl.style.color='var(--warn)';lbl.textContent='🟡 Medium';}
+  else{bar.style.width='100%';bar.style.background='var(--success)';lbl.style.color='var(--success)';lbl.textContent='🟢 Strong';}
+}
+
+function evalRegPw2(val){
+  const bar=document.getElementById('new-pw-bar');
+  const lenOk=val.length>=8;const up=/[A-Z]/.test(val),lo=/[a-z]/.test(val),num=/[0-9]/.test(val),sym=/[^A-Za-z0-9]/.test(val);
+  let score=[lenOk,up,lo,num,sym].filter(Boolean).length;
+  if(score<=2){bar.style.width='25%';bar.style.background='var(--danger)';}
+  else if(score<=4){bar.style.width='60%';bar.style.background='var(--warn)';}
+  else{bar.style.width='100%';bar.style.background='var(--success)';}
+}
+
+function setCheck(id,ok){
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.toggle('ok',ok);el.querySelector('.dot').textContent=ok?'✓':'';
+}
+
+function togglePw(id,btn){
+  const el=document.getElementById(id);
+  el.type=el.type==='password'?'text':'password';
+  btn.textContent=el.type==='password'?'👁':'🙈';
+}
+
+// FORGOT PASSWORD FLOW
+let forgotEmail='';
+function forgotStep1(){
+  const em=document.getElementById('forgot-email').value.trim();
+  const localUsers=JSON.parse(localStorage.getItem('mscpUsers')||'[]');
+  const allUsers=[...Object.values(DEMO_USERS),...localUsers];
+  if(!allUsers.find(u=>u.email===em)){
+    document.getElementById('forgot-email-err').classList.add('show');
+    document.getElementById('forgot-email').classList.add('error');
+    return;
+  }
+  forgotEmail=em;
+  document.getElementById('forgot-s1').style.display='none';
+  document.getElementById('forgot-s2').style.display='block';
+  document.getElementById('fs1').classList.add('done');document.getElementById('fs1').classList.remove('active');
+  document.getElementById('fs2').classList.add('active');
+  document.getElementById('fl1').classList.add('done');
+  buildOTP();
+  showToast('Code sent to '+em,'info');
+}
+function buildOTP(){
+  const wrap=document.getElementById('otp-inputs');wrap.innerHTML='';
+  for(let i=0;i<6;i++){
+    const inp=document.createElement('input');
+    inp.type='text';inp.maxLength=1;
+    inp.style.cssText='width:44px;height:52px;text-align:center;border-radius:10px;background:var(--bg2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:1.3rem;font-weight:700;outline:none;transition:border-color .2s';
+    inp.addEventListener('input',()=>{if(inp.value&&inp.nextSibling)inp.nextSibling.focus();});
+    inp.addEventListener('focus',()=>inp.style.borderColor='var(--accent)');
+    inp.addEventListener('blur',()=>inp.style.borderColor='var(--border)');
+    wrap.appendChild(inp);
+  }
+}
+function forgotStep1Demo(){buildOTP();showToast('New code sent!','info');}
+function forgotStep2(){
+  document.getElementById('forgot-s2').style.display='none';
+  document.getElementById('forgot-s3').style.display='block';
+  document.getElementById('fs2').classList.add('done');document.getElementById('fs2').classList.remove('active');
+  document.getElementById('fs3').classList.add('active');
+  document.getElementById('fl2').classList.add('done');
+}
+function forgotStep3(){
+  const p=document.getElementById('new-pw').value;
+  const cp=document.getElementById('new-cpw').value;
+  if(p.length<8){document.getElementById('new-pw-err').classList.add('show');return;}
+  if(p!==cp){document.getElementById('new-cpw-err').classList.add('show');return;}
+  // Update in local storage
+  const users=JSON.parse(localStorage.getItem('mscpUsers')||'[]');
+  const idx=users.findIndex(u=>u.email===forgotEmail);
+  if(idx>-1){users[idx].pw=p;localStorage.setItem('mscpUsers',JSON.stringify(users));}
+  document.getElementById('fs3').classList.add('done');
+  showToast('Password reset successfully! Please sign in.','success');
+  setTimeout(()=>showPage('login-page'),1500);
+}
+
+// LOGOUT
+function logout(){
+  currentUser=null;currentRole=null;
+  sessionStorage.removeItem('mscpUser');
+  showPage('landing');
+  showToast('Signed out securely.','info');
+}
+
+// ============================================================
+//  DASHBOARD BUILDER
+// ============================================================
+const SIDEBAR_MENUS = {
+  citizen:[
+    {id:'overview',icon:'🏠',label:'Overview'},
+    {id:'passport',icon:'📋',label:'My Passport'},
+    {id:'competencies',icon:'🎯',label:'Competencies'},
+    {id:'badges',icon:'🏅',label:'Badges & Awards'},
+    {id:'upload',icon:'📤',label:'Upload Evidence'},
+    {id:'timeline',icon:'⏱️',label:'Verification Timeline'},
+    {id:'analytics',icon:'📊',label:'Analytics'},
+    {id:'ai',icon:'🤖',label:'AI Insights',badge:'New'},
+    {id:'profile',icon:'👤',label:'My Profile'},
+  ],
+  employer:[
+    {id:'overview',icon:'🏠',label:'Overview'},
+    {id:'search',icon:'🔍',label:'Find Talent'},
+    {id:'candidates',icon:'👥',label:'Candidates'},
+    {id:'analytics',icon:'📊',label:'Analytics'},
+    {id:'profile',icon:'🏢',label:'Company Profile'},
+  ],
+  validator:[
+    {id:'overview',icon:'🏠',label:'Overview'},
+    {id:'queue',icon:'📋',label:'Validation Queue',badge:'7'},
+    {id:'history',icon:'📜',label:'History'},
+    {id:'analytics',icon:'📊',label:'Analytics'},
+    {id:'profile',icon:'👤',label:'My Profile'},
+  ],
+  admin:[
+    {id:'overview',icon:'🏠',label:'Overview'},
+    {id:'users',icon:'👥',label:'Users'},
+    {id:'competencies',icon:'🎯',label:'Competencies'},
+    {id:'validators',icon:'✅',label:'Validators'},
+    {id:'analytics',icon:'📊',label:'Analytics'},
+    {id:'settings',icon:'⚙️',label:'Settings'},
+  ],
+  auditor:[
+    {id:'overview',icon:'🏠',label:'Overview'},
+    {id:'citizens',icon:'👥',label:'Citizen Profiles'},
+    {id:'taxes',icon:'💰',label:'Tax & Payments'},
+    {id:'analytics',icon:'📊',label:'Analytics'},
+    {id:'profile',icon:'👤',label:'My Profile'},
+  ],
+};
+
+function loadDashboard(role){
+  currentRole=role;
+  const u=currentUser;
+  const initials=(u.name||'U').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('userAvatar').textContent=initials;
+  document.getElementById('topAvatar').textContent=initials;
+  document.getElementById('userName').textContent=u.name||'User';
+  document.getElementById('userRole').textContent=({citizen:'Professional',employer:'Employer',validator:'Validator',admin:'Administrator',auditor:'Auditor'})[role]||role;
+  // Build sidebar
+  const nav=document.getElementById('sidebarNav');nav.innerHTML='';
+  const menu=SIDEBAR_MENUS[role]||SIDEBAR_MENUS.citizen;
+  menu.forEach((item,i)=>{
+    const el=document.createElement('div');
+    el.className='nav-item'+(i===0?' active':'');
+    el.onclick=()=>showPanel(item.id);
+    el.id='nav-'+item.id;
+    el.innerHTML=`<span class="icon">${item.icon}</span><span>${item.label}</span>${item.badge?`<span class="badge">${item.badge}</span>`:''}`;
+    nav.appendChild(el);
+  });
+  // Show sidebar toggle on mobile
+  document.getElementById('sidebarToggle').style.display='block';
+  showPanel('overview');
+}
+
+function showPanel(id){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const navEl=document.getElementById('nav-'+id);
+  if(navEl)navEl.classList.add('active');
+  const titles={overview:'Dashboard Overview',passport:'My Passport',competencies:'Competencies',badges:'Badges & Awards',upload:'Upload Evidence',timeline:'Verification Timeline',analytics:'Analytics',ai:'AI Insights',profile:'My Profile',search:'Find Talent',candidates:'Candidates',queue:'Validation Queue',history:'Validation History',users:'User Management',validators:'Validators',settings:'Settings',citizens:'Citizen Profiles',taxes:'Tax & Payments'};
+  document.getElementById('dashTitle').textContent=titles[id]||id;
+  const content=document.getElementById('dashContent');
+  content.style.opacity='0';content.style.transform='translateY(10px)';
+  setTimeout(()=>{
+    content.innerHTML=buildPanel(id);
+    content.style.opacity='1';content.style.transform='translateY(0)';
+    content.style.transition='opacity .3s ease,transform .3s ease';
+    animateBars();animateStats();
+  },180);
+}
+
+function buildPanel(id){
+  const role=currentRole;
+  if(id==='overview'){
+    if(role==='citizen')return buildCitizenOverview();
+    if(role==='employer')return buildEmployerOverview();
+    if(role==='validator')return buildValidatorOverview();
+    if(role==='admin')return buildAdminOverview();
+    if(role==='auditor')return buildAuditorOverview();
+  }
+  if(id==='competencies')return buildCompetencies();
+  if(id==='badges')return buildBadges();
+  if(id==='upload')return buildUpload();
+  if(id==='timeline')return buildTimeline();
+  if(id==='analytics')return buildAnalytics();
+  if(id==='ai')return buildAI();
+  if(id==='profile')return buildProfile();
+  if(id==='search')return buildSearch();
+  if(id==='candidates')return buildCandidates();
+  if(id==='queue')return buildQueue();
+  if(id==='history')return buildHistory();
+  if(id==='users')return buildUsers();
+  if(id==='passport')return buildPassport();
+  if(id==='validators')return buildValidatorsAdmin();
+  if(id==='settings')return buildSettings();
+  if(id==='citizens')return buildAuditorCitizens();
+  if(id==='taxes')return buildAuditorTaxes();
+  return `<div style="padding:3rem;text-align:center;color:var(--muted)">Panel coming soon...</div>`;
+}
+
+// ============================================================
+//  CITIZEN PANELS
+// ============================================================
+function buildCitizenOverview(){return `
+<div class="ai-panel">
+  <div class="ai-header">
+    <div class="ai-icon">🤖</div>
+    <div><div class="ai-title">AI Career Insight</div><div class="ai-sub">Personalized for Tenzin Dorji</div></div>
+    <span class="ai-match" style="margin-left:auto">94% Match</span>
+  </div>
+  <div class="ai-recommendations">
+    <div class="ai-rec" onclick="showToast('Opening course details...','info')">
+      <span class="ai-rec-icon">📘</span>
+      <div class="ai-rec-text"><strong>Advanced Project Management</strong><span>Boost your profile by 34% · PMP Certified pathway</span></div>
+      <button class="btn btn-primary btn-sm">Enroll</button>
+    </div>
+    <div class="ai-rec" onclick="showToast('Exploring opportunity...','info')">
+      <span class="ai-rec-icon">💼</span>
+      <div class="ai-rec-text"><strong>Senior Data Analyst — RGoB</strong><span>87% match · Your skills align strongly</span></div>
+      <button class="btn btn-outline btn-sm">View</button>
+    </div>
+  </div>
+</div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon">🎯</div><div class="stat-num" data-count="12">0</div><div class="stat-lbl">Competencies</div><div class="stat-change up">+2 this month</div></div>
+  <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" data-count="8">0</div><div class="stat-lbl">Verified</div><div class="stat-change up">+1 this month</div></div>
+  <div class="stat-card"><div class="stat-icon">🏅</div><div class="stat-num" data-count="5">0</div><div class="stat-lbl">Badges Earned</div><div class="stat-change up">New badge!</div></div>
+  <div class="stat-card"><div class="stat-icon">👁️</div><div class="stat-num" data-count="234">0</div><div class="stat-lbl">Profile Views</div><div class="stat-change up">+18% this week</div></div>
+</div>
+<div class="grid-2">
+  <div>
+    <h3 style="font-size:.95rem;font-weight:600;margin-bottom:1rem">Recent Activity</h3>
+    <div class="timeline">
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><div class="timeline-title">Data Analysis Certificate Verified</div><div class="timeline-date">2 days ago</div><div class="timeline-desc">Verified by Dr. Pema — Royal University of Bhutan</div></div></div>
+      <div class="timeline-item"><div class="timeline-dot pending"></div><div class="timeline-content"><div class="timeline-title">Project Management Evidence Submitted</div><div class="timeline-date">5 days ago</div><div class="timeline-desc">Awaiting validator review</div></div></div>
+      <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><div class="timeline-title">Digital Literacy Badge Earned</div><div class="timeline-date">1 week ago</div></div></div>
+    </div>
+  </div>
+</div>`;}
+
+function buildCompetencies(){return `
+<div class="flex flex-between flex-center mb-3">
+  <div>
+    <h2 style="font-size:1.1rem;font-weight:700">My Competencies</h2>
+    <p class="text-sm text-muted">12 competencies across 4 frameworks</p>
+  </div>
+  <button class="btn btn-primary btn-sm" onclick="showModal('Add Competency','<div class=\'form-group\'><label>Competency Name</label><input class=\'form-control\' placeholder=\'e.g. Data Analysis\'></div><div class=\'form-group\'><label>Framework</label><select class=\'form-control\'><option>ICT</option><option>Business</option><option>Leadership</option></select></div><button class=\'btn btn-primary w-full\' style=\'margin-top:1rem\' onclick=\'closeModal();showToast(\"Competency added!\",\"success\")\'>Add Competency</button>')">+ Add Competency</button>
+</div>
+<div class="filters">
+  <div class="filter-pill active" onclick="setFilter(this)">All</div>
+  <div class="filter-pill" onclick="setFilter(this)">Verified</div>
+  <div class="filter-pill" onclick="setFilter(this)">Pending</div>
+  <div class="filter-pill" onclick="setFilter(this)">Expired</div>
+</div>
+<div class="comp-grid">
+${[
+  {title:'Data Analysis & Visualization',org:'Royal University of Bhutan',status:'verified',progress:95,date:'Mar 2025'},
+  {title:'Project Management Professional',org:'PMI Bhutan Chapter',status:'verified',progress:100,date:'Jan 2025'},
+  {title:'Digital Literacy Level 3',org:'BICMA',status:'verified',progress:85,date:'Feb 2025'},
+  {title:'Python Programming',org:'Self-directed + MoIC',status:'pending',progress:60,date:'Pending'},
+  {title:'Leadership & Team Management',org:'RCSC',status:'verified',progress:90,date:'Dec 2024'},
+  {title:'Public Speaking & Communication',org:'Toastmasters Bhutan',status:'draft',progress:40,date:'In Progress'},
+].map(c=>`
+<div class="comp-card" onclick="showCompModal('${c.title}')">
+  <div class="comp-header">
+    <div><div class="comp-title">${c.title}</div><div class="comp-org">${c.org}</div></div>
+    <span class="comp-badge badge-${c.status}">${c.status}</span>
+  </div>
+  <div class="comp-progress">
+    <div class="flex flex-between"><span class="text-xs text-muted">Completion</span><span class="text-xs font-semibold">${c.progress}%</span></div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${c.progress}%"></div></div>
+  </div>
+  <div class="comp-footer">
+    <span class="date">📅 ${c.date}</span>
+    <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();showToast('Downloading certificate...','info')">📥</button>
+  </div>
+</div>`).join('')}
+</div>`;}
+
+function buildBadges(){return `
+<div class="mb-3">
+  <h2 style="font-size:1.1rem;font-weight:700">Badges & Awards</h2>
+  <p class="text-sm text-muted">5 earned · 8 locked · Keep growing!</p>
+</div>
+<div class="badges-grid">
+${[
+  {e:'🏆',n:'Top Performer',un:true},
+  {e:'🎓',n:'Graduate',un:true},
+  {e:'💻',n:'Digital Pro',un:true},
+  {e:'📊',n:'Data Expert',un:true},
+  {e:'🌟',n:'Star Achiever',un:true},
+  {e:'🚀',n:'Innovator',un:false},
+  {e:'🤝',n:'Collaborator',un:false},
+  {e:'🌐',n:'Global Ready',un:false},
+  {e:'🔬',n:'Researcher',un:false},
+  {e:'🏅',n:'Gold Standard',un:false},
+  {e:'⚡',n:'Fast Learner',un:false},
+  {e:'🎯',n:'Goal Setter',un:false},
+].map(b=>`<div class="badge-item ${b.un?'unlocked':'locked'}" onclick="${b.un?`showModal('${b.n} Badge','<div style=\\'text-align:center;padding:1rem\\'><div style=\\'font-size:4rem;margin-bottom:1rem\\'>'+${JSON.stringify(b.e)}+'</div><p>Awarded for outstanding performance in your competency area.</p><button class=\\'btn btn-primary w-full\\' style=\\'margin-top:1.5rem\\' onclick=\\'closeModal()\\'> Share Badge 🔗</button></div>')`:`showToast('Complete more competencies to unlock!','warn')`}">
+  <span class="badge-emoji">${b.e}</span>
+  <div class="badge-name">${b.n}</div>
+  ${b.un?'<div style="font-size:.65rem;color:var(--success);margin-top:.25rem">Earned</div>':'<div style="font-size:.65rem;color:var(--muted);margin-top:.25rem">Locked</div>'}
+</div>`).join('')}
+</div>`;}
+
+function buildUpload(){return `
+<div class="mb-3">
+  <h2 style="font-size:1.1rem;font-weight:700">Upload Evidence</h2>
+  <p class="text-sm text-muted">Submit documents for competency validation</p>
+</div>
+<div class="upload-zone" id="uploadZone" onclick="showToast('File picker opened (simulated)','info')" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+  <div class="upload-icon">📂</div>
+  <div class="upload-text"><strong>Click to upload</strong> or drag & drop here</div>
+  <div class="text-xs text-muted" style="margin-top:.5rem">PDF, JPG, PNG up to 10MB</div>
+</div>
+<div class="form-group" style="margin-top:1.5rem">
+  <label>Competency Area</label>
+  <select class="form-control">
+    <option>Data Analysis & Visualization</option>
+    <option>Project Management</option>
+    <option>Digital Literacy</option>
+    <option>Python Programming</option>
+  </select>
+</div>
+<div class="form-group">
+  <label>Evidence Type</label>
+  <select class="form-control">
+    <option>Certificate</option>
+    <option>Project Portfolio</option>
+    <option>Supervisor Endorsement</option>
+    <option>Academic Transcript</option>
+  </select>
+</div>
+<div class="form-group">
+  <label>Description</label>
+  <textarea class="form-control" rows="3" placeholder="Describe your evidence..."></textarea>
+</div>
+<button class="btn btn-primary" onclick="showToast('Evidence submitted for review! 📤','success')">Submit for Validation</button>`;}
+
+function buildTimeline(){return `
+<div class="mb-3">
+  <h2 style="font-size:1.1rem;font-weight:700">Verification Timeline</h2>
+  <p class="text-sm text-muted">Track your competency verification journey</p>
+</div>
+<div class="timeline">
+${[
+  {title:'Python Programming — Evidence Submitted',date:'Today',status:'pending',desc:'Waiting for validator assignment'},
+  {title:'Project Management — Under Review',date:'3 days ago',status:'pending',desc:'Dr. Karma reviewing your portfolio'},
+  {title:'Data Analysis Certificate — Verified ✅',date:'1 week ago',status:'verified',desc:'Verified by Dr. Pema, Royal University'},
+  {title:'Digital Literacy Badge — Awarded 🏅',date:'2 weeks ago',status:'verified',desc:'Level 3 Digital Literacy Framework'},
+  {title:'Leadership Evidence — Rejected ❌',date:'3 weeks ago',status:'rejected',desc:'Insufficient evidence. Please resubmit with supervisor endorsement.'},
+  {title:'Account Created',date:'1 month ago',status:'verified',desc:'Welcome to MSCP!'},
+].map(t=>`<div class="timeline-item">
+  <div class="timeline-dot ${t.status==='pending'?'pending':t.status==='rejected'?'rejected':''}"></div>
+  <div class="timeline-content">
+    <div class="timeline-title">${t.title}</div>
+    <div class="timeline-date">${t.date}</div>
+    <div class="timeline-desc">${t.desc}</div>
+  </div>
+</div>`).join('')}
+</div>`;}
+
+function buildAnalytics(){return `
+<div class="mb-3">
+  <h2 style="font-size:1.1rem;font-weight:700">Analytics</h2>
+  <p class="text-sm text-muted">Your profile performance insights</p>
+</div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon">👁️</div><div class="stat-num" data-count="234">0</div><div class="stat-lbl">Profile Views</div></div>
+  <div class="stat-card"><div class="stat-icon">🔍</div><div class="stat-num" data-count="47">0</div><div class="stat-lbl">Search Appearances</div></div>
+  <div class="stat-card"><div class="stat-icon">💼</div><div class="stat-num" data-count="12">0</div><div class="stat-lbl">Employer Interests</div></div>
+  <div class="stat-card"><div class="stat-icon">📈</div><div class="stat-num" data-count="89">0</div><div class="stat-lbl">Profile Score</div></div>
+</div>
+<div class="grid-2">
+</div>`;}
+
+function buildAI(){return `
+<div class="ai-panel" style="margin-bottom:2rem">
+  <div class="ai-header">
+    <div class="ai-icon">🤖</div>
+    <div><div class="ai-title">MSCP AI Engine — Personal Career Coach</div><div class="ai-sub">Powered by competency data + market signals</div></div>
+  </div>
+  <p class="text-sm" style="color:var(--muted);line-height:1.6">Based on your current 12 competencies and career trajectory, our AI has identified 3 high-impact opportunities to boost your passport score by <strong style="color:var(--accent)">+34 points</strong>.</p>
+</div>
+<h3 style="font-size:.95rem;font-weight:600;margin-bottom:1rem">🎯 Recommended Next Steps</h3>
+<div class="ai-recommendations">
+${[
+  {e:'📘',t:'AWS Cloud Practitioner',s:'In-demand skill · 3 employers searching · 6 weeks to complete',m:'High Impact'},
+  {e:'🗣️',t:'Public Speaking Masterclass',s:'Unlock Leadership framework · Complements your PM certificate',m:'Medium Impact'},
+  {e:'🌐',t:'IELTS Academic (Score 7+)',s:'Unlocks Global Ready badge · Required for international roles',m:'Bonus'},
+  {e:'💼',t:'Senior Analyst Role — MoF',s:'95% profile match · Apply with your current passport',m:'Job Match'},
+].map(r=>`<div class="ai-rec" onclick="showToast('Exploring: ${r.t}','info')">
+  <span class="ai-rec-icon">${r.e}</span>
+  <div class="ai-rec-text"><strong>${r.t}</strong><span>${r.s}</span></div>
+  <span class="ai-match">${r.m}</span>
+</div>`).join('')}
+</div>`;}
+
+function buildProfile(){
+  const u=currentUser||{name:'Tenzin Dorji',email:'citizen@demo.com',role:'citizen'};
+  if(currentRole==='auditor') return buildAuditorProfile();
+  const nameParts=(u.name||'Tenzin Dorji').split(' ');
+  const fn=nameParts[0]||'Tenzin', ln=nameParts[nameParts.length-1]||'Dorji', mn=nameParts.length>2?nameParts.slice(1,-1).join(' '):'';
+  return `
+<div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:1.5rem">
+  <div class="glass" style="padding:2rem;text-align:center;min-width:220px;flex-shrink:0">
+    <div class="avatar" style="width:80px;height:80px;font-size:1.8rem;margin:0 auto 1rem">${(u.name||'U').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}</div>
+    <h2 style="font-size:1.2rem;font-weight:700">${u.name||'Tenzin Dorji'}</h2>
+    <p class="text-sm text-muted">Professional / Citizen</p>
+    <div style="display:flex;gap:.5rem;justify-content:center;margin:1rem 0;flex-wrap:wrap">
+      <span class="comp-badge badge-verified">Verified Account</span>
+      <span class="comp-badge badge-draft">Level 3</span>
+    </div>
+    <button class="btn btn-primary btn-sm w-full" onclick="toggleProfileEdit()">✏️ Edit Profile</button>
+    <button class="btn btn-outline btn-sm w-full" style="margin-top:.5rem" onclick="showCVBuilder()">📄 Build CV</button>
+    <button class="btn btn-outline btn-sm w-full" style="margin-top:.5rem" onclick="showToast('Passport link copied! 🔗','success')">Share Passport 🔗</button>
+  </div>
+  <div style="flex:1;min-width:280px">
+    <div class="glass" style="padding:1.5rem;margin-bottom:1rem" id="profileInfoView">
+      <h3 style="font-size:.9rem;font-weight:600;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">Personal Information <button class="btn btn-outline btn-sm" onclick="toggleProfileEdit()">Edit</button></h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        ${[['First Name',fn],['Middle Name',mn||'—'],['Last Name',ln],['Email',u.email||'citizen@demo.com'],['Role / Designation','Senior Data Analyst'],['Organization','Ministry of Finance'],['Dzongkhag','Thimphu'],['Village / Town','Motithang'],['Country','Bhutan']].map(([k,v])=>`<div style="padding:.6rem;background:var(--bg3);border-radius:8px"><div class="text-xs text-muted" style="margin-bottom:.25rem">${k}</div><div style="font-size:.875rem;font-weight:600">${v}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="glass" style="padding:1.5rem;display:none" id="profileInfoEdit">
+      <h3 style="font-size:.9rem;font-weight:600;margin-bottom:1rem">Edit Profile</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
+        <div class="form-group"><label>First Name</label><input class="form-control" value="${fn}" id="pf-fname"></div>
+        <div class="form-group"><label>Middle Name</label><input class="form-control" value="${mn}" id="pf-mname" placeholder="Optional"></div>
+        <div class="form-group"><label>Last Name</label><input class="form-control" value="${ln}" id="pf-lname"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="form-group"><label>Designation / Role</label><input class="form-control" value="Senior Data Analyst"></div>
+        <div class="form-group"><label>Organization</label><input class="form-control" value="Ministry of Finance"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
+        <div class="form-group"><label>Dzongkhag</label><select class="form-control">
+          ${['Bumthang','Chhukha','Dagana','Gasa','Haa','Lhuntse','Mongar','Paro','Pemagatshel','Punakha','Samdrup Jongkhar','Samtse','Sarpang','Thimphu','Trashigang','Trashiyangtse','Trongsa','Tsirang','Wangdue Phodrang','Zhemgang'].map(d=>`<option${d==='Thimphu'?' selected':''}>${d}</option>`).join('')}
+        </select></div>
+        <div class="form-group"><label>Village / Town</label><input class="form-control" value="Motithang"></div>
+        <div class="form-group"><label>Country</label><select class="form-control">
+          ${['Bhutan','India','Nepal','Bangladesh','Other'].map(c=>`<option${c==='Bhutan'?' selected':''}>${c}</option>`).join('')}
+        </select></div>
+      </div>
+      <div style="display:flex;gap:.75rem;margin-top:.5rem">
+        <button class="btn btn-primary btn-sm" onclick="saveProfile()">Save Changes</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleProfileEdit()">Cancel</button>
+      </div>
+    </div>
+    <div class="glass" style="padding:1.5rem">
+      <h3 style="font-size:.9rem;font-weight:600;margin-bottom:.75rem">Passport Score</h3>
+      <div style="font-size:3rem;font-weight:800;color:var(--accent);margin-bottom:.5rem">89<span style="font-size:1.2rem;color:var(--muted)">/100</span></div>
+      <div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:89%"></div></div>
+      <p class="text-xs text-muted" style="margin-top:.5rem">Complete 3 more competencies to reach Platinum status</p>
+    </div>
+  </div>
+</div>
+<!-- EXPERIENCE SECTION -->
+<div class="glass" style="padding:1.5rem;margin-bottom:1.5rem">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+    <h3 style="font-size:.9rem;font-weight:600">💼 Work Experience</h3>
+    <button class="btn btn-primary btn-sm" onclick="showAddExperience()">+ Add Experience</button>
+  </div>
+  <div id="experienceList">
+  ${[
+    {title:'Senior Data Analyst',org:'Ministry of Finance',place:'Thimphu, Bhutan',from:'Jan 2022',to:'Present',desc:'Lead data analysis projects for national budget reporting and fiscal planning. Managed a team of 3 analysts.',doc:'mof_appointment_letter.pdf'},
+    {title:'Data Analyst',org:'Royal Monetary Authority',place:'Thimphu, Bhutan',from:'Jun 2019',to:'Dec 2021',desc:'Analyzed monetary policy data, produced quarterly financial reports, and built Power BI dashboards.',doc:'rma_experience_letter.pdf'},
+    {title:'Junior Analyst Intern',org:'National Statistics Bureau',place:'Thimphu, Bhutan',from:'Jan 2019',to:'May 2019',desc:'Supported national census data collection and preliminary analysis.',doc:'nsb_internship_letter.pdf'},
+  ].map(e=>`<div style="border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.75rem;position:relative">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.5rem">
+      <div>
+        <div style="font-weight:700;font-size:.95rem">${e.title}</div>
+        <div style="color:var(--accent);font-size:.82rem;font-weight:600">${e.org}</div>
+        <div style="color:var(--muted);font-size:.78rem;margin-top:.2rem">📍 ${e.place} &nbsp;|&nbsp; 📅 ${e.from} – ${e.to}</div>
+        <div style="font-size:.82rem;color:var(--muted);margin-top:.4rem;line-height:1.5">${e.desc}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.4rem;align-items:flex-end">
+        <button class="btn btn-outline btn-sm" onclick="showToast('Viewing supporting document: ${e.doc}','info')" style="font-size:.72rem;padding:.3rem .8rem">📎 ${e.doc}</button>
+        <button class="btn btn-sm" style="background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.25);color:var(--danger);font-size:.7rem;padding:.25rem .7rem" onclick="this.closest('div[style]').remove();showToast('Experience removed','info')">Remove</button>
+      </div>
+    </div>
+  </div>`).join('')}
+  </div>
+  <div id="addExpForm" style="display:none;border:1px solid var(--accent);border-radius:10px;padding:1.25rem;margin-top:.75rem;background:rgba(0,212,170,.03)">
+    <h4 style="font-size:.85rem;font-weight:700;margin-bottom:1rem">Add New Experience</h4>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="form-group"><label>Job Title</label><input class="form-control" id="exp-title" placeholder="e.g. Senior Analyst"></div>
+      <div class="form-group"><label>Organization</label><input class="form-control" id="exp-org" placeholder="e.g. Ministry of Finance"></div>
+      <div class="form-group"><label>Place / Location</label><input class="form-control" id="exp-place" placeholder="e.g. Thimphu, Bhutan"></div>
+      <div class="form-group"><label>Country</label><select class="form-control" id="exp-country"><option>Bhutan</option><option>India</option><option>Nepal</option><option>Other</option></select></div>
+      <div class="form-group"><label>From (Year/Month)</label><input class="form-control" id="exp-from" type="month"></div>
+      <div class="form-group"><label>To (Year/Month)</label><input class="form-control" id="exp-to" type="month" placeholder="Leave blank if current"></div>
+    </div>
+    <div class="form-group"><label>Description</label><textarea class="form-control" id="exp-desc" rows="2" placeholder="Describe your responsibilities and achievements..."></textarea></div>
+    <div class="form-group">
+      <label>Supporting Document <span style="color:var(--muted);font-size:.7rem">(appointment letter, experience letter, etc.)</span></label>
+      <div style="display:flex;gap:.75rem;align-items:center">
+        <input class="form-control" id="exp-doc-name" placeholder="Upload document (PDF/JPG)" readonly style="flex:1">
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('exp-doc-name').value='experience_doc.pdf';showToast('Document attached ✓','success')">📎 Browse</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:.75rem">
+      <button class="btn btn-primary btn-sm" onclick="saveExperience()">Save Experience</button>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('addExpForm').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function toggleProfileEdit(){
+  const view=document.getElementById('profileInfoView');
+  const edit=document.getElementById('profileInfoEdit');
+  if(!view||!edit)return;
+  const editing=edit.style.display!=='none';
+  view.style.display=editing?'':'none';
+  edit.style.display=editing?'none':'';
+}
+function saveProfile(){
+  const fn=document.getElementById('pf-fname')?.value||'';
+  const mn=document.getElementById('pf-mname')?.value||'';
+  const ln=document.getElementById('pf-lname')?.value||'';
+  const fullName=[fn,mn,ln].filter(Boolean).join(' ');
+  if(currentUser)currentUser.name=fullName;
+  sessionStorage.setItem('mscpUser',JSON.stringify(currentUser));
+  document.getElementById('userAvatar').textContent=fullName.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('topAvatar').textContent=fullName.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('userName').textContent=fullName;
+  toggleProfileEdit();
+  showToast('Profile updated successfully! ✅','success');
+}
+function showAddExperience(){
+  const f=document.getElementById('addExpForm');
+  if(f)f.style.display=f.style.display==='none'?'':'none';
+}
+function saveExperience(){
+  const title=document.getElementById('exp-title')?.value;
+  const org=document.getElementById('exp-org')?.value;
+  const place=document.getElementById('exp-place')?.value;
+  const from=document.getElementById('exp-from')?.value;
+  const to=document.getElementById('exp-to')?.value||'Present';
+  const desc=document.getElementById('exp-desc')?.value;
+  const doc=document.getElementById('exp-doc-name')?.value||'No document';
+  if(!title||!org){showToast('Please fill in at least job title and organization','warn');return;}
+  const list=document.getElementById('experienceList');
+  const el=document.createElement('div');
+  el.style.cssText='border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.75rem;position:relative';
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.5rem">
+    <div>
+      <div style="font-weight:700;font-size:.95rem">${title}</div>
+      <div style="color:var(--accent);font-size:.82rem;font-weight:600">${org}</div>
+      <div style="color:var(--muted);font-size:.78rem;margin-top:.2rem">📍 ${place||''} &nbsp;|&nbsp; 📅 ${from} – ${to}</div>
+      <div style="font-size:.82rem;color:var(--muted);margin-top:.4rem;line-height:1.5">${desc||''}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.4rem;align-items:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="showToast('Viewing: ${doc}','info')" style="font-size:.72rem;padding:.3rem .8rem">📎 ${doc}</button>
+      <button class="btn btn-sm" style="background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.25);color:var(--danger);font-size:.7rem;padding:.25rem .7rem" onclick="this.closest('div[style]').remove()">Remove</button>
+    </div>
+  </div>`;
+  list.insertBefore(el,list.firstChild);
+  document.getElementById('addExpForm').style.display='none';
+  showToast('Experience added successfully!','success');
+}
+
+function showCVBuilder(){
+  showModal('📄 CV Builder',`
+<div style="padding:.5rem">
+  <p class="text-sm text-muted" style="margin-bottom:1.25rem">Generate a professional CV from your MSCP passport data. Choose a template and download.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1.5rem">
+    ${[['🎯','Professional','Clean & minimal','active'],['🌟','Modern','Bold & colorful',''],['📋','Classic','Traditional layout','']].map(([e,n,d,a])=>`<div onclick="this.parentNode.querySelectorAll('div').forEach(x=>x.style.borderColor='var(--border)');this.style.borderColor='var(--accent)'" style="border:1px solid ${a?'var(--accent)':'var(--border)'};border-radius:10px;padding:1rem;text-align:center;cursor:pointer;transition:border-color .2s">
+      <div style="font-size:1.8rem;margin-bottom:.4rem">${e}</div>
+      <div style="font-weight:600;font-size:.85rem">${n}</div>
+      <div style="font-size:.72rem;color:var(--muted)">${d}</div>
+    </div>`).join('')}
+  </div>
+  <div class="form-group"><label>Include Sections</label>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+      ${['Personal Info','Work Experience','Competencies','Badges','Education','Skills'].map(s=>`<label style="display:flex;align-items:center;gap:.4rem;font-size:.82rem;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--accent)"> ${s}</label>`).join('')}
+    </div>
+  </div>
+  <div style="display:flex;gap:.75rem;margin-top:1rem">
+    <button class="btn btn-primary w-full" onclick="closeModal();showToast('CV generated & downloading... 📄','success')">⬇️ Download CV (PDF)</button>
+    <button class="btn btn-outline" onclick="closeModal();showToast('CV preview opened','info')">👁 Preview</button>
+  </div>
+</div>`);
+}function buildPassport(){return `
+<div style="background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border);border-radius:var(--radius-lg);padding:2rem;margin-bottom:2rem;position:relative;overflow:hidden">
+  <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(0,212,170,.1),transparent)"></div>
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+    <div>
+      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem">
+        <div style="width:48px;height:48px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px">🌿</div>
+        <div><div style="font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase">Mindful Skills & Competency Passport</div><div style="font-size:.65rem;color:var(--muted)">Kingdom of Bhutan · MSCP Platform</div></div>
+      </div>
+      <h2 style="font-size:1.6rem;font-weight:800;letter-spacing:.02em">TENZIN DORJI</h2>
+      <p class="text-sm text-muted">Passport No: MSCP-2025-BT-00847</p>
+      <p class="text-sm text-muted">Issued: 15 January 2025</p>
+      <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+        <span class="comp-badge badge-verified">Verified</span>
+        <span class="comp-badge badge-verified" style="background:rgba(0,212,170,.15);color:var(--accent)">Active Passport</span>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:4rem">🛂</div>
+      <div class="text-xs text-muted">Score</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--accent)">89</div>
+    </div>
+  </div>
+</div>
+<h3 style="font-size:.95rem;font-weight:600;margin-bottom:1rem">Competency Summary</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Competency</th><th>Framework</th><th>Level</th><th>Status</th><th>Issued By</th></tr></thead>
+<tbody>
+${[
+  ['Data Analysis & Visualization','ICT Framework','Level 4','Verified','Royal University of Bhutan'],
+  ['Project Management Professional','Business Framework','Level 5','Verified','PMI Bhutan'],
+  ['Digital Literacy','ICT Framework','Level 3','Verified','BICMA'],
+  ['Python Programming','ICT Framework','Level 2','Pending','—'],
+  ['Leadership & Team Management','Leadership Framework','Level 4','Verified','RCSC'],
+].map(([c,f,l,s,i])=>`<tr><td><strong>${c}</strong></td><td class="text-muted">${f}</td><td>${l}</td><td><span class="comp-badge badge-${s.toLowerCase()}">${s}</span></td><td class="text-muted">${i}</td></tr>`).join('')}
+</tbody>
+</table>
+</div>`;}
+
+// ============================================================
+//  EMPLOYER PANELS
+// ============================================================
+function buildEmployerOverview(){return `
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon">🔍</div><div class="stat-num" data-count="1240">0</div><div class="stat-lbl">Talent Pool</div><div class="stat-change up">+85 this week</div></div>
+  <div class="stat-card"><div class="stat-icon">👁️</div><div class="stat-num" data-count="47">0</div><div class="stat-lbl">Active Views</div><div class="stat-change up">+12 today</div></div>
+  <div class="stat-card"><div class="stat-icon">📨</div><div class="stat-num" data-count="8">0</div><div class="stat-lbl">Outreach Sent</div></div>
+  <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" data-count="3">0</div><div class="stat-lbl">Positions Filled</div></div>
+</div>
+<h3 style="font-size:.95rem;font-weight:600;margin-bottom:1rem">Recently Viewed Profiles</h3>
+<div class="table-wrap">
+<table><thead><tr><th>Name</th><th>Top Skill</th><th>Score</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>
+${[['Tenzin Dorji','Data Analysis',89,'Available'],['Karma Wangmo','Python',94,'Available'],['Pema Lhaden','Leadership',78,'Open to Work'],['Sonam Tshering','Project Mgmt',85,'Actively Looking']].map(([n,s,sc,st])=>`<tr><td><strong>${n}</strong></td><td>${s}</td><td><span style="color:var(--success);font-weight:700">${sc}</span></td><td><span class="comp-badge badge-verified">${st}</span></td><td><button class="btn btn-outline btn-sm" onclick="showToast('Viewing ${n} profile...','info')">View</button></td></tr>`).join('')}
+</tbody></table>
+</div>`;}
+
+function buildSearch(){return `
+<div class="mb-3">
+  <h2 style="font-size:1.1rem;font-weight:700">Find Talent</h2>
+  <p class="text-sm text-muted">Search verified professionals by skill, competency, or framework</p>
+</div>
+<div class="search-bar mb-3" style="max-width:600px">
+  <span>🔍</span>
+  <input id="talentSearch" placeholder="Search by name, skill, or competency..." oninput="filterCandidates(this.value)">
+  <button class="btn btn-primary btn-sm">Search</button>
+</div>
+<div class="filters">
+  ${['All Skills','ICT','Leadership','Business','Data','Engineering'].map((f,i)=>`<div class="filter-pill ${i===0?'active':''}" onclick="setFilter(this)">${f}</div>`).join('')}
+</div>
+<div class="candidate-grid" id="candidateGrid">${renderCandidates()}</div>`;}
+
+function buildCandidates(){return buildSearch();}
+function renderCandidates(filter=''){
+  return [
+    {n:'Tenzin Dorji',r:'Data Analyst',skills:['Data Analysis','Python','SQL'],score:89},
+    {n:'Karma Wangmo',r:'Software Engineer',skills:['Python','JavaScript','Cloud'],score:94},
+    {n:'Pema Lhaden',r:'Project Manager',skills:['Leadership','PMP','Agile'],score:78},
+    {n:'Sonam Tshering',r:'Business Analyst',skills:['Excel','Power BI','Communication'],score:85},
+    {n:'Dechen Wangchuk',r:'Digital Marketer',skills:['Social Media','SEO','Analytics'],score:72},
+    {n:'Yeshey Dorji',r:'IT Manager',skills:['Network','Security','Cloud'],score:88},
+  ].filter(c=>!filter||c.n.toLowerCase().includes(filter.toLowerCase())||c.skills.some(s=>s.toLowerCase().includes(filter.toLowerCase())))
+  .map(c=>`<div class="candidate-card" onclick="showCandidateModal('${c.n}','${c.r}')">
+    <div class="candidate-top">
+      <div class="avatar">${c.n.split(' ').map(w=>w[0]).join('')}</div>
+      <div class="candidate-info"><h3>${c.n}</h3><p>${c.r}</p></div>
+      <div class="match-score">${c.score}</div>
+    </div>
+    <div class="skill-tags">${c.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}</div>
+    <button class="btn btn-outline btn-sm w-full" style="margin-top:1rem" onclick="event.stopPropagation();showToast('Contact request sent to ${c.n}!','success')">Contact</button>
+  </div>`).join('');}
+
+function filterCandidates(v){
+  const grid=document.getElementById('candidateGrid');
+  if(grid)grid.innerHTML=renderCandidates(v);
+}
+
+// ============================================================
+//  VALIDATOR PANELS
+// ============================================================
+function buildValidatorOverview(){return `
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-num" data-count="7">0</div><div class="stat-lbl">Pending Reviews</div><div class="stat-change up">+3 today</div></div>
+  <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" data-count="148">0</div><div class="stat-lbl">Total Validated</div></div>
+  <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-num" data-count="12">0</div><div class="stat-lbl">Rejected</div></div>
+  <div class="stat-card"><div class="stat-icon">⭐</div><div class="stat-num" data-count="98">0</div><div class="stat-lbl">Accuracy Score</div><div class="stat-change up">%</div></div>
+</div>
+<h3 style="font-size:.95rem;font-weight:600;margin-bottom:1rem">Queue Preview (7 pending)</h3>
+${buildQueueItems(3)}`;}
+
+function buildQueue(){return `
+<div class="flex flex-between flex-center mb-3">
+  <div><h2 style="font-size:1.1rem;font-weight:700">Validation Queue</h2><p class="text-sm text-muted">7 submissions awaiting review</p></div>
+  <div class="filters" style="margin-bottom:0">${['All','High Priority','Standard'].map((f,i)=>`<div class="filter-pill ${i===0?'active':''}" onclick="setFilter(this)">${f}</div>`).join('')}</div>
+</div>
+${buildQueueItems(7)}`;}
+
+function buildQueueItems(count){
+  const items=[
+    {n:'Tenzin Dorji',c:'Data Analysis Certificate',t:'Certificate',d:'2h ago',p:'high'},
+    {n:'Karma Wangmo',c:'Python Programming Portfolio',t:'Portfolio',d:'5h ago',p:'standard'},
+    {n:'Pema Dorji',c:'Project Management Evidence',t:'Portfolio',d:'1d ago',p:'standard'},
+    {n:'Sonam Tshering',c:'Leadership Endorsement Letter',t:'Letter',d:'2d ago',p:'high'},
+    {n:'Dechen Lhamo',c:'Digital Marketing Certificate',t:'Certificate',d:'3d ago',p:'standard'},
+    {n:'Yeshey Namgay',c:'ICT Framework Level 4',t:'Assessment',d:'3d ago',p:'high'},
+    {n:'Tshering Pemo',c:'Business Analysis Diploma',t:'Certificate',d:'4d ago',p:'standard'},
+  ].slice(0,count);
+  return items.map(i=>`<div class="queue-item">
+    <div class="avatar">${i.n.split(' ').map(w=>w[0]).join('')}</div>
+    <div class="queue-info">
+      <div class="queue-title">${i.n} — ${i.c}</div>
+      <div class="queue-sub">${i.t} · Submitted ${i.d} · <span style="color:${i.p==='high'?'var(--danger)':'var(--warn)'};font-weight:600">${i.p==='high'?'High Priority':'Standard'}</span></div>
+    </div>
+    <div class="queue-actions">
+      <button class="btn btn-outline btn-sm" onclick="showToast('Previewing evidence...','info')">Preview</button>
+      <button class="btn btn-primary btn-sm" onclick="this.closest('.queue-item').style.opacity='0.4';this.textContent='✓';showToast('${i.n} competency validated!','success')">Approve ✓</button>
+      <button class="btn btn-sm" style="background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.3);color:var(--danger)" onclick="this.closest('.queue-item').style.opacity='0.4';showToast('Rejected with feedback sent','warn')">Reject</button>
+    </div>
+  </div>`).join('');}
+
+function buildHistory(){return `
+<div class="mb-3">
+  <h2 style="font-size:1.1rem;font-weight:700">Validation History</h2>
+  <p class="text-sm text-muted">148 validations completed</p>
+</div>
+<div class="table-wrap">
+<table><thead><tr><th>Applicant</th><th>Competency</th><th>Decision</th><th>Date</th><th>Notes</th></tr></thead>
+<tbody>
+${[
+  ['Tenzin Dorji','Data Analysis','Approved','Apr 20, 2025','Excellent evidence'],
+  ['Karma Wangmo','Python','Approved','Apr 18, 2025','Strong portfolio'],
+  ['Pema Lhaden','Leadership','Rejected','Apr 15, 2025','Needs supervisor sign-off'],
+  ['Sonam Tshering','Project Mgmt','Approved','Apr 12, 2025','PMP certificate verified'],
+  ['Dechen Wangchuk','Digital Literacy','Approved','Apr 10, 2025','Level 3 confirmed'],
+].map(([n,c,d,dt,nt])=>`<tr><td><strong>${n}</strong></td><td>${c}</td><td><span class="comp-badge badge-${d==='Approved'?'verified':'expired'}">${d}</span></td><td class="text-muted">${dt}</td><td class="text-xs text-muted">${nt}</td></tr>`).join('')}
+</tbody></table>
+</div>`;}
+
+// ============================================================
+//  ADMIN PANELS
+// ============================================================
+function buildAdminOverview(){return `
+<div class="admin-grid">
+  <div class="admin-card"><span class="icon">👥</span><div class="info"><h3 data-count="1247">0</h3><p>Total Users</p></div></div>
+  <div class="admin-card"><span class="icon">🎯</span><div class="info"><h3 data-count="3842">0</h3><p>Competencies</p></div></div>
+  <div class="admin-card"><span class="icon">✅</span><div class="info"><h3 data-count="28">0</h3><p>Active Validators</p></div></div>
+  <div class="admin-card"><span class="icon">🏢</span><div class="info"><h3 data-count="156">0</h3><p>Employers</p></div></div>
+</div>
+<div class="grid-2">
+</div>`;}
+
+function buildUsers(){return `
+<div class="flex flex-between flex-center mb-3">
+  <div><h2 style="font-size:1.1rem;font-weight:700">User Management</h2><p class="text-sm text-muted">1,247 registered users</p></div>
+  <button class="btn btn-primary btn-sm" onclick="showToast('Add user form (simulated)','info')">+ Add User</button>
+</div>
+<div class="search-bar mb-3" style="max-width:400px">
+  <span>🔍</span><input placeholder="Search users...">
+</div>
+<div class="table-wrap">
+<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Competencies</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>
+${[
+  ['Tenzin Dorji','tenzin@demo.com','Citizen','12','Active'],
+  ['Karma Wangchuk','karma@demo.com','Employer','—','Active'],
+  ['Dr. Pema Lhamo','pema@demo.com','Validator','—','Active'],
+  ['Admin User','admin@demo.com','Admin','—','Active'],
+  ['Sonam Tshering','sonam@demo.com','Citizen','7','Inactive'],
+].map(([n,e,r,c,s])=>`<tr><td><strong>${n}</strong></td><td class="text-muted">${e}</td><td><span class="comp-badge badge-draft">${r}</span></td><td>${c}</td><td><span class="comp-badge badge-${s==='Active'?'verified':'expired'}">${s}</span></td><td><button class="btn btn-outline btn-sm" onclick="showToast('Managing ${n}','info')">Manage</button></td></tr>`).join('')}
+</tbody></table>
+</div>`;}
+
+function buildValidatorsAdmin(){return `
+<div class="mb-3">
+  <h2 style="font-size:1.1rem;font-weight:700">Validators</h2>
+  <p class="text-sm text-muted">28 active validators across 6 frameworks</p>
+</div>
+<div class="comp-grid">
+${[
+  {n:'Dr. Pema Lhamo',org:'Royal University of Bhutan',area:'ICT Framework',validated:148,accuracy:98},
+  {n:'Dr. Karma Rinzin',org:'RCSC',area:'Leadership Framework',validated:92,accuracy:96},
+  {n:'Sonam Wangchuk',org:'BICMA',area:'Digital Literacy',validated:210,accuracy:99},
+].map(v=>`<div class="comp-card">
+  <div class="comp-header">
+    <div class="flex flex-center gap-2"><div class="avatar">${v.n.split(' ').slice(-2).map(w=>w[0]).join('')}</div><div><div class="comp-title">${v.n}</div><div class="comp-org">${v.org}</div></div></div>
+    <span class="comp-badge badge-verified">Active</span>
+  </div>
+  <div class="text-sm text-muted mb-2">Framework: <strong>${v.area}</strong></div>
+  <div class="flex gap-2">
+    <div style="flex:1;text-align:center;padding:.5rem;background:var(--bg3);border-radius:8px"><div class="font-bold">${v.validated}</div><div class="text-xs text-muted">Validated</div></div>
+    <div style="flex:1;text-align:center;padding:.5rem;background:var(--bg3);border-radius:8px"><div class="font-bold" style="color:var(--success)">${v.accuracy}%</div><div class="text-xs text-muted">Accuracy</div></div>
+  </div>
+</div>`).join('')}
+</div>`;}
+
+function buildSettings(){return `
+<div class="mb-3"><h2 style="font-size:1.1rem;font-weight:700">Platform Settings</h2></div>
+<div class="glass" style="padding:1.5rem;margin-bottom:1rem">
+  <h3 style="font-size:.9rem;font-weight:600;margin-bottom:1rem">General Settings</h3>
+  ${[['Platform Name','Mindful Skills & Competency Passport'],['Country','Bhutan (BT)'],['Active Framework Version','v3.2.1'],['Max Competencies Per User','50']].map(([k,v])=>`<div class="form-group"><label>${k}</label><input class="form-control" value="${v}"></div>`).join('')}
+  <button class="btn btn-primary btn-sm" onclick="showToast('Settings saved!','success')">Save Changes</button>
+</div>`;}
+
+// ============================================================
+//  AUDITOR PANELS
+// ============================================================
+function buildAuditorOverview(){return `
+<div style="margin-bottom:1.5rem;padding:1.25rem;background:linear-gradient(135deg,rgba(245,158,11,.1),rgba(244,63,94,.06));border:1px solid rgba(245,158,11,.3);border-radius:var(--radius)">
+  <div style="display:flex;align-items:center;gap:.75rem">
+    <span style="font-size:2rem">🔍</span>
+    <div><div style="font-weight:700;font-size:1rem">Auditor Access — Tax & Compliance Review</div><div style="font-size:.82rem;color:var(--muted)">You have read-only access to citizen profiles for tax assessment and compliance purposes.</div></div>
+  </div>
+</div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-num" data-count="847">0</div><div class="stat-lbl">Citizens Assigned</div></div>
+  <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-num" data-count="124">0</div><div class="stat-lbl">Pending Tax Reviews</div><div class="stat-change down">12 overdue</div></div>
+  <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" data-count="523">0</div><div class="stat-lbl">Assessments Complete</div><div class="stat-change up">+34 this month</div></div>
+  <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-num" data-count="18">0</div><div class="stat-lbl">Flagged Accounts</div><div class="stat-change down">Needs attention</div></div>
+</div>
+<h3 style="font-size:.95rem;font-weight:600;margin-bottom:1rem">Recent Activity</h3>
+<div class="timeline">
+  ${[
+    {title:'Tenzin Dorji — Tax assessment submitted',date:'Today',status:'verified',desc:'Income tax FY2024-25 reviewed and submitted'},
+    {title:'Karma Wangmo — Profile flagged for review',date:'1 day ago',status:'pending',desc:'Income declaration mismatch detected'},
+    {title:'Pema Lhaden — Compliance check completed',date:'3 days ago',status:'verified',desc:'All declarations verified against competency records'},
+    {title:'Sonam Tshering — Follow-up required',date:'1 week ago',status:'rejected',desc:'Missing employment evidence for claimed deductions'},
+  ].map(t=>`<div class="timeline-item">
+    <div class="timeline-dot ${t.status==='pending'?'pending':t.status==='rejected'?'rejected':''}"></div>
+    <div class="timeline-content">
+      <div class="timeline-title">${t.title}</div>
+      <div class="timeline-date">${t.date}</div>
+      <div class="timeline-desc">${t.desc}</div>
+    </div>
+  </div>`).join('')}
+</div>`;}
+
+const CITIZEN_DATA = [
+  {n:'Tenzin Dorji',cid:'BT-2025-00001',email:'tenzin@gov.bt',dzongkhag:'Thimphu',village:'Motithang',country:'Bhutan',role:'Senior Data Analyst',org:'Ministry of Finance',score:89,tax:'Compliant',income:'Nu. 480,000',exp:3,competencies:12},
+  {n:'Karma Wangmo',cid:'BT-2025-00002',email:'karma@rma.bt',dzongkhag:'Paro',village:'Shaba',country:'Bhutan',role:'Software Engineer',org:'Royal Monetary Authority',score:94,tax:'Under Review',income:'Nu. 620,000',exp:5,competencies:15},
+  {n:'Pema Lhaden',cid:'BT-2025-00003',email:'pema@rcsc.bt',dzongkhag:'Punakha',village:'Lobesa',country:'Bhutan',role:'Project Manager',org:'RCSC',score:78,tax:'Compliant',income:'Nu. 390,000',exp:4,competencies:9},
+  {n:'Sonam Tshering',cid:'BT-2025-00004',email:'sonam@nsb.bt',dzongkhag:'Wangdue Phodrang',village:'Bajo',country:'Bhutan',role:'Business Analyst',org:'National Statistics Bureau',score:85,tax:'Flagged',income:'Nu. 510,000',exp:6,competencies:11},
+  {n:'Dechen Wangchuk',cid:'BT-2025-00005',email:'dechen@bicma.bt',dzongkhag:'Chhukha',village:'Phuntsholing',country:'Bhutan',role:'Digital Marketer',org:'BICMA',score:72,tax:'Compliant',income:'Nu. 340,000',exp:2,competencies:7},
+  {n:'Yeshey Dorji',cid:'BT-2025-00006',email:'yeshey@moi.bt',dzongkhag:'Trashigang',village:'Kanglung',country:'Bhutan',role:'IT Manager',org:'Ministry of Information',score:88,tax:'Pending',income:'Nu. 555,000',exp:8,competencies:14},
+];
+
+function buildAuditorCitizens(){return `
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+  <div>
+    <h2 style="font-size:1.1rem;font-weight:700">Citizen Profiles</h2>
+    <p class="text-sm text-muted">Read-only access for tax assessment purposes</p>
+  </div>
+  <div class="search-bar" style="max-width:320px">
+    <span>🔍</span><input placeholder="Search by name or CID..." id="citizenSearch" oninput="filterCitizens(this.value)">
+  </div>
+</div>
+<div class="filters" style="margin-bottom:1.25rem">
+  ${['All','Compliant','Under Review','Flagged','Pending'].map((f,i)=>`<div class="filter-pill ${i===0?'active':''}" onclick="setFilter(this)">${f}</div>`).join('')}
+</div>
+<div id="citizenGrid">
+${CITIZEN_DATA.map(c=>`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:.75rem;background:var(--surface);transition:border-color .2s;cursor:pointer" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'" onclick="showCitizenDetail('${c.cid}')">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+    <div style="display:flex;align-items:center;gap:1rem">
+      <div class="avatar">${c.n.split(' ').map(w=>w[0]).join('')}</div>
+      <div>
+        <div style="font-weight:700;font-size:.95rem">${c.n}</div>
+        <div style="font-size:.78rem;color:var(--muted)">CID: ${c.cid} &nbsp;|&nbsp; ${c.role}, ${c.org}</div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem">📍 ${c.dzongkhag} Dzongkhag, ${c.village} &nbsp;|&nbsp; ${c.country}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+      <div style="text-align:center">
+        <div style="font-size:1.4rem;font-weight:800;color:var(--accent)">${c.score}</div>
+        <div style="font-size:.65rem;color:var(--muted)">Passport Score</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:1rem;font-weight:700">${c.income}</div>
+        <div style="font-size:.65rem;color:var(--muted)">Declared Income</div>
+      </div>
+      <span class="comp-badge badge-${c.tax==='Compliant'?'verified':c.tax==='Flagged'?'expired':'pending'}" style="font-size:.72rem">${c.tax==='Compliant'?'✅':c.tax==='Flagged'?'⚠️':'⏳'} ${c.tax}</span>
+      <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();showCitizenDetail('${c.cid}')">View Profile</button>
+    </div>
+  </div>
+</div>`).join('')}
+</div>`;}
+
+function filterCitizens(v){
+  const g=document.getElementById('citizenGrid');
+  if(!g)return;
+  const filtered=CITIZEN_DATA.filter(c=>!v||c.n.toLowerCase().includes(v.toLowerCase())||c.cid.includes(v));
+  g.innerHTML=filtered.map(c=>`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:.75rem;background:var(--surface)" onclick="showCitizenDetail('${c.cid}')">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem">
+      <div style="display:flex;align-items:center;gap:1rem">
+        <div class="avatar">${c.n.split(' ').map(w=>w[0]).join('')}</div>
+        <div>
+          <div style="font-weight:700">${c.n}</div>
+          <div style="font-size:.78rem;color:var(--muted)">CID: ${c.cid} · ${c.dzongkhag}, ${c.country}</div>
+        </div>
+      </div>
+      <span class="comp-badge badge-${c.tax==='Compliant'?'verified':c.tax==='Flagged'?'expired':'pending'}">${c.tax}</span>
+    </div>
+  </div>`).join('')||`<div style="text-align:center;padding:2rem;color:var(--muted)">No citizens found</div>`;
+}
+
+function showCitizenDetail(cid){
+  const c=CITIZEN_DATA.find(x=>x.cid===cid);if(!c)return;
+  showModal(`👤 ${c.n} — Citizen Profile`,`
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem">
+  ${[['Full Name',c.n],['CID',c.cid],['Email',c.email],['Organization',c.org],['Designation',c.role],['Dzongkhag',c.dzongkhag+' Dzongkhag'],['Village / Town',c.village],['Country',c.country]].map(([k,v])=>`<div style="padding:.6rem;background:var(--bg3);border-radius:8px"><div style="font-size:.7rem;color:var(--muted);margin-bottom:.2rem;text-transform:uppercase;letter-spacing:.05em">${k}</div><div style="font-size:.875rem;font-weight:600">${v}</div></div>`).join('')}
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1.25rem">
+  <div style="text-align:center;padding:.75rem;background:rgba(0,212,170,.08);border-radius:10px"><div style="font-size:1.6rem;font-weight:800;color:var(--accent)">${c.score}</div><div style="font-size:.72rem;color:var(--muted)">Passport Score</div></div>
+  <div style="text-align:center;padding:.75rem;background:var(--bg3);border-radius:10px"><div style="font-size:1.2rem;font-weight:800">${c.competencies}</div><div style="font-size:.72rem;color:var(--muted)">Competencies</div></div>
+  <div style="text-align:center;padding:.75rem;background:var(--bg3);border-radius:10px"><div style="font-size:1.2rem;font-weight:800">${c.exp} yrs</div><div style="font-size:.72rem;color:var(--muted)">Experience</div></div>
+</div>
+<div style="margin-bottom:1.25rem">
+  <h4 style="font-size:.85rem;font-weight:700;margin-bottom:.75rem">💰 Tax Information</h4>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:.75rem;background:var(--bg3);border-radius:10px">
+    <div><div style="font-size:.78rem;color:var(--muted)">Declared Annual Income</div><div style="font-weight:700">${c.income}</div></div>
+    <div><div style="font-size:.78rem;color:var(--muted)">Tax Status</div><span class="comp-badge badge-${c.tax==='Compliant'?'verified':c.tax==='Flagged'?'expired':'pending'}">${c.tax}</span></div>
+    <div><div style="font-size:.78rem;color:var(--muted)">Tax Year</div><div style="font-weight:700">FY 2024-25</div></div>
+  </div>
+</div>
+<div style="display:flex;gap:.75rem;flex-wrap:wrap">
+  <button class="btn btn-primary" onclick="closeModal();showToast('Tax assessment submitted for ${c.n}','success')">Submit Assessment</button>
+  <button class="btn btn-outline" onclick="showToast('Flagged for follow-up','warn')">⚠️ Flag Account</button>
+  <button class="btn btn-outline" onclick="closeModal()">Close</button>
+</div>`);
+}
+
+function buildAuditorTaxes(){return `
+<div style="margin-bottom:1.5rem">
+  <h2 style="font-size:1.1rem;font-weight:700">Tax & Payment Records</h2>
+  <p class="text-sm text-muted">Review citizen income declarations and tax assessments</p>
+</div>
+<div class="stats-grid" style="margin-bottom:2rem">
+  <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-num" data-count="14820000">0</div><div class="stat-lbl">Total Declared Income (Nu.)</div></div>
+  <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-num" data-count="124">0</div><div class="stat-lbl">Pending Assessments</div></div>
+  <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-num" data-count="523">0</div><div class="stat-lbl">Assessments Completed</div></div>
+  <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-num" data-count="18">0</div><div class="stat-lbl">Flagged Cases</div></div>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Citizen</th><th>CID</th><th>Dzongkhag</th><th>Declared Income</th><th>Tax Status</th><th>Assessment</th></tr></thead>
+<tbody>
+${CITIZEN_DATA.map(c=>`<tr>
+  <td><strong>${c.n}</strong><div style="font-size:.72rem;color:var(--muted)">${c.role}</div></td>
+  <td class="text-muted">${c.cid}</td>
+  <td class="text-muted">${c.dzongkhag}</td>
+  <td style="font-weight:600">${c.income}</td>
+  <td><span class="comp-badge badge-${c.tax==='Compliant'?'verified':c.tax==='Flagged'?'expired':'pending'}">${c.tax}</span></td>
+  <td><button class="btn btn-outline btn-sm" onclick="showCitizenDetail('${c.cid}')">Review</button></td>
+</tr>`).join('')}
+</tbody>
+</table>
+</div>`;}
+
+function buildAuditorProfile(){
+  const u=currentUser||{name:'Chimi Wangdi',email:'auditor@demo.com'};
+  return `
+<div style="display:flex;gap:1.5rem;flex-wrap:wrap">
+  <div class="glass" style="padding:2rem;text-align:center;min-width:220px;flex-shrink:0">
+    <div class="avatar" style="width:80px;height:80px;font-size:1.8rem;margin:0 auto 1rem">${(u.name||'A').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}</div>
+    <h2 style="font-size:1.2rem;font-weight:700">${u.name||'Chimi Wangdi'}</h2>
+    <p class="text-sm text-muted">Tax Auditor</p>
+    <span class="comp-badge badge-verified" style="margin-top:.75rem;display:inline-block">Authorized Auditor</span>
+  </div>
+  <div style="flex:1;min-width:280px">
+    <div class="glass" style="padding:1.5rem">
+      <h3 style="font-size:.9rem;font-weight:600;margin-bottom:1rem">Auditor Information</h3>
+      ${[['Full Name',u.name||'Chimi Wangdi'],['Email',u.email||'auditor@demo.com'],['Department','Revenue & Customs Department'],['Auditor ID','RCD-AUD-2025-047'],['Assigned Citizens','847'],['Jurisdiction','National']].map(([k,v])=>`<div class="flex flex-between" style="padding:.5rem 0;border-bottom:1px solid var(--border)"><span class="text-xs text-muted">${k}</span><span class="text-sm font-semibold">${v}</span></div>`).join('')}
+    </div>
+  </div>
+</div>`;}
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function setFilter(el){
+  el.closest('.filters').querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+}
+function showModal(title,body){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(e){if(!e||e.target===document.getElementById('modalOverlay'))document.getElementById('modalOverlay').classList.remove('open');}
+function showCompModal(title){showModal(title,`<div class="text-sm text-muted">Full competency details for <strong>${title}</strong>.</div><div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap"><span class="comp-badge badge-verified">Verified</span><span class="comp-badge badge-draft">Level 4</span></div><div class="timeline" style="margin-top:1.5rem"><div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><div class="timeline-title">Evidence submitted</div><div class="timeline-date">Mar 2025</div></div></div><div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><div class="timeline-title">Verified by Dr. Pema</div><div class="timeline-date">Apr 2025</div></div></div></div><button class="btn btn-primary w-full" style="margin-top:1.5rem" onclick="closeModal()">Close</button>`);}
+function showCandidateModal(name,role){showModal(name,`<p class="text-sm text-muted">${role}</p><div class="progress-bar" style="margin:1rem 0;height:8px"><div class="progress-fill" style="width:89%"></div></div><p class="text-xs text-muted mb-2">Passport Score: <strong>89/100</strong></p><div class="skill-tags">${['Data Analysis','Python','SQL','Leadership'].map(s=>`<span class="skill-tag">${s}</span>`).join('')}</div><button class="btn btn-primary w-full" style="margin-top:1.5rem" onclick="closeModal();showToast('Contact request sent!','success')">Send Contact Request</button>`);}
+function handleDrop(e){e.preventDefault();document.getElementById('uploadZone').classList.remove('drag');showToast('File received! Processing...','info');}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');}
+function toggleMobileMenu(){document.getElementById('mobileMenu').classList.toggle('open');document.querySelector('.hamburger').textContent=document.getElementById('mobileMenu').classList.contains('open')?'✕':'☰';}
+function closeMobileMenu(){document.getElementById('mobileMenu').classList.remove('open');document.querySelector('.hamburger').textContent='☰';}
+
+// THEME
+function toggleTheme(){
+  const d=document.documentElement;
+  const isLight=d.getAttribute('data-theme')==='light';
+  d.setAttribute('data-theme',isLight?'dark':'light');
+  document.querySelectorAll('.theme-toggle').forEach(b=>b.textContent=isLight?'🌙':'☀️');
+}
+
+// TOAST
+function showToast(msg,type='info'){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  t.innerHTML=({'success':'✅','error':'❌','info':'ℹ️','warn':'⚠️'})[type]+' '+msg;
+  c.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('show'));
+  setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),400)},3000);
+}
+
+// ANIMATE STATS
+function animateStats(){
+  document.querySelectorAll('[data-count]').forEach(el=>{
+    const target=+el.getAttribute('data-count');
+    let cur=0;const step=target/40;
+    const t=setInterval(()=>{cur=Math.min(cur+step,target);el.textContent=Math.floor(cur).toLocaleString();if(cur>=target)clearInterval(t);},30);
+  });
+  document.querySelectorAll('[data-target]').forEach(el=>{
+    const target=+el.getAttribute('data-target');
+    let cur=0;const step=target/60;
+    const t=setInterval(()=>{cur=Math.min(cur+step,target);el.textContent=Math.floor(cur).toLocaleString();if(cur>=target)clearInterval(t);},25);
+  });
+}
+
+function animateBars(){
+  document.querySelectorAll('.progress-fill').forEach(el=>{
+    const w=el.style.width;el.style.width='0';
+    setTimeout(()=>el.style.width=w,100);
+  });
+}
+
+// OTP focus
+function buildOTPAuto(){
+  const wrap=document.getElementById('otp-inputs');if(!wrap)return;
+  wrap.querySelectorAll('input').forEach((inp,i,all)=>{
+    inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!inp.value&&i>0)all[i-1].focus();});
+  });
+}
+
+// THREE.JS HERO
+let heroRenderer,heroScene,heroCamera,heroAnimId;
+function initHeroGL(){
+  const canvas=document.getElementById('hero-canvas');
+  if(!canvas||typeof THREE==='undefined')return;
+  const W=canvas.offsetWidth,H=canvas.offsetHeight;
+  if(!W||!H)return;
+  heroScene=new THREE.Scene();
+  heroCamera=new THREE.PerspectiveCamera(60,W/H,0.1,1000);
+  heroCamera.position.z=5;
+  heroRenderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  heroRenderer.setSize(W,H);heroRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  // Node sphere
+  const pts=[],colors=[];
+  const c1=new THREE.Color(0x00d4aa),c2=new THREE.Color(0x0ea5e9),c3=new THREE.Color(0x8b5cf6);
+  for(let i=0;i<400;i++){
+    const phi=Math.acos(-1+2*i/400);const theta=Math.sqrt(400*Math.PI)*phi;
+    const x=2.2*Math.sin(phi)*Math.cos(theta),y=2.2*Math.sin(phi)*Math.sin(theta),z=2.2*Math.cos(phi);
+    pts.push(x,y,z);
+    const c=[c1,c2,c3][Math.floor(Math.random()*3)];
+    colors.push(c.r,c.g,c.b);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const mat=new THREE.PointsMaterial({size:.06,vertexColors:true,transparent:true,opacity:.9});
+  const sphere=new THREE.Points(geo,mat);heroScene.add(sphere);
+  // Connections
+  const lineGeo=new THREE.BufferGeometry();const linePos=[];
+  for(let i=0;i<60;i++){
+    const a=Math.floor(Math.random()*400)*3;const b=Math.floor(Math.random()*400)*3;
+    linePos.push(pts[a],pts[a+1],pts[a+2],pts[b],pts[b+1],pts[b+2]);
+  }
+  lineGeo.setAttribute('position',new THREE.Float32BufferAttribute(linePos,3));
+  const lineMat=new THREE.LineBasicMaterial({color:0x00d4aa,transparent:true,opacity:.12});
+  heroScene.add(new THREE.LineSegments(lineGeo,lineMat));
+  let mouseX=0,mouseY=0;
+  document.addEventListener('mousemove',e=>{mouseX=(e.clientX/window.innerWidth-.5)*2;mouseY=-(e.clientY/window.innerHeight-.5)*2;});
+  function animate(){
+    heroAnimId=requestAnimationFrame(animate);
+    sphere.rotation.y+=.003;sphere.rotation.x+=.001;
+    sphere.rotation.y+=mouseX*.002;sphere.rotation.x+=mouseY*.001;
+    heroRenderer.render(heroScene,heroCamera);
+  }animate();
+  window.addEventListener('resize',()=>{if(!heroRenderer)return;const W2=canvas.offsetWidth,H2=canvas.offsetHeight;heroCamera.aspect=W2/H2;heroCamera.updateProjectionMatrix();heroRenderer.setSize(W2,H2);});
+}
+
+// THREE.JS LOGIN CUBE
+let loginRenderer,loginScene,loginCamera,loginAnimId;
+function initLoginGL(){
+  const canvas=document.getElementById('login-canvas');
+  if(!canvas||typeof THREE==='undefined')return;
+  const W=canvas.offsetWidth,H=canvas.offsetHeight;
+  if(!W||!H)return;
+  loginScene=new THREE.Scene();
+  loginCamera=new THREE.PerspectiveCamera(60,W/H,0.1,1000);
+  loginCamera.position.z=4;
+  loginRenderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  loginRenderer.setSize(W,H);loginRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  // Floating particles
+  const pts=[],col=[];
+  for(let i=0;i<200;i++){pts.push((Math.random()-.5)*8,(Math.random()-.5)*6,(Math.random()-.5)*4);col.push(0,Math.random()*.8+.2,Math.random()*.5+.5);}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const pts2=new THREE.Points(geo,new THREE.PointsMaterial({size:.04,vertexColors:true,transparent:true,opacity:.7}));
+  loginScene.add(pts2);
+  let mx=0,my=0;
+  const lp=document.getElementById('login-page');
+  if(lp)lp.addEventListener('mousemove',e=>{mx=(e.clientX/window.innerWidth-.5);my=-(e.clientY/window.innerHeight-.5);});
+  function animate(){loginAnimId=requestAnimationFrame(animate);pts2.rotation.y+=.002+mx*.002;pts2.rotation.x+=.001+my*.001;loginRenderer.render(loginScene,loginCamera);}
+  animate();
+}
+
+// ONBOARDING
+const ONBOARD_STEPS=[
+  {e:'🌿',title:'Welcome to MSCP',desc:'Your Mindful Skills & Competency Passport — a national-grade platform to manage, verify, and showcase your professional achievements.'},
+  {e:'🎯',title:'Build Your Competency Profile',desc:'Upload evidence, earn verified badges, and track your growth across official competency frameworks.'},
+  {e:'🔍',title:'Get Discovered by Employers',desc:'2,800+ verified employers search our platform. Your verified passport puts you first in line.'},
+  {e:'🚀',title:'You\'re Ready to Go!',desc:'Create your free passport today. It takes under 5 minutes and lasts a lifetime.'},
+];
+function nextOnboard(){
+  onboardStep++;
+  if(onboardStep>=ONBOARD_STEPS.length){closeOnboarding();return;}
+  const s=ONBOARD_STEPS[onboardStep];
+  document.getElementById('onboardEmoji').textContent=s.e;
+  document.getElementById('onboardTitle').textContent=s.title;
+  document.getElementById('onboardDesc').textContent=s.desc;
+  document.getElementById('onboardStep').textContent=`Step ${onboardStep+1} of ${ONBOARD_STEPS.length}`;
+  document.querySelectorAll('.onboard-dot').forEach((d,i)=>d.classList.toggle('active',i===onboardStep));
+  if(onboardStep===ONBOARD_STEPS.length-1)document.getElementById('onboardNext').textContent='Get Started 🚀';
+}
+function closeOnboarding(){document.getElementById('onboarding').classList.add('hidden');}
+
+// INIT
+window.addEventListener('load',()=>{
+  // Check session
+  const sess=sessionStorage.getItem('mscpUser')||localStorage.getItem('mscpSession');
+  if(sess){try{currentUser=JSON.parse(sess);currentRole=currentUser.role||'citizen';loadDashboard(currentRole);showPage('dashboard');}catch(e){}}
+  else{
+    showPage('landing');
+    if(!localStorage.getItem('mscpOnboarded')){
+      setTimeout(()=>{document.getElementById('onboarding').classList.remove('hidden');localStorage.setItem('mscpOnboarded','1');},1200);
+    }
+  }
+  // Init Three.js on landing
+  setTimeout(()=>{if(document.getElementById('landing').classList.contains('active'))initHeroGL();},300);
+  animateStats();
+});
+
+// Re-init Three on page show
+const origShow=showPage;
+window.showPage=function(id){
+  origShow(id);
+  if(id==='landing')setTimeout(initHeroGL,200);
+  if(id==='login-page')setTimeout(initLoginGL,200);
+};
+</script>
+</body>
+</html>
